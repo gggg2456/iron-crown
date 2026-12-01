@@ -648,41 +648,56 @@ const LEVELS = [
 /* ------------- main storyline ------------- */
 const STORY = [
   {
+    from: '边境哨所 · 幸存者阿尔文',
+    signal: '信号 · 断续',
     intro: [
-      '黑鸦的掠夺队越过了界河。他们没有旗帜，只有火把——烧掉谷仓，赶走牲畜，把能带走的一切都带走。',
-      '你带着残兵赶回时，村口只剩焦黑的木桩。老猎户跪在灰里，指给你看北面的高地：掠夺者的营地就在那里，他们把抢来的东西堆成一座小山。'
+      '……还能听见吗，指挥官？我是边境哨所的阿尔文，河北岸只剩下我们七个。',
+      '黑鸦的掠夺队昨夜过了界河。他们没有旗，只有火把——谷仓烧了，牲畜赶走了，能搬的一件没留。',
+      '我把还能站起来的弟兄聚在这里。他们抢来的东西全堆在北面高地，堆得像座小山。您说一句话，我们就打回去。'
     ],
     objective: '摧毁掠夺者营地的主堡，夺回被抢走的粮食与金矿。',
     outro: '掠夺者的营地在夜里烧成了第二个太阳。你从灰烬里捡回半袋麦种，分给还愿意留下的人。'
   },
   {
+    from: '军械官 · 玛尔达',
+    signal: '信号 · 稳定',
     intro: [
-      '边境的溃兵带回一个消息：黑鸦的铁卫出动了。他们披着三层重甲，走路像铁匠铺里的风箱，慢，但刀砍上去只留一道白痕。',
-      '赤蔷薇的旧军械库里还埋着一批长戟。挖出来，磨亮，也许还来得及。'
+      '指挥官，坏消息：黑鸦把铁卫压上来了。三层重甲，走路像铁匠铺的风箱——慢，可刀砍上去只留一道白痕。',
+      '好消息是，旧军械库里还埋着一批长戟。我亲手打的，二十年没生锈。',
+      '给我半天时间把长戟发下去。他们要是再来，就让他们尝尝什么叫「够长」。'
     ],
     objective: '击溃黑鸦铁卫，摧毁他们的前沿要塞。',
     outro: '重甲倒下时，声音像一座小塔塌了。你的长戟兵把断戟插在路口，作为给下一个路过的黑鸦人的告示。'
   },
   {
+    from: '斥候队长 · 凯',
+    signal: '信号 · 移动中',
     intro: [
-      '黑鸦不再列阵了。他们把骑兵拆成小队，从沼泽、从林线、从你没想到的方向扑上来，咬一口就走。',
-      '斥候说他们跑得比消息还快。那就让消息跑得更快——修瞭望塔，铺开视野，把每一次奔袭都变成他们的葬礼。'
+      '他们不列阵了。骑兵拆成小队，从沼泽、从林线、从我背后冒出来，咬一口就跑。',
+      '我追了他们一整夜，只找到马蹄印和烧了一半的粮车——他们比消息跑得还快。',
+      '那就让消息跑得更快：修瞭望塔，把视野铺开。下一次他们再来，迎接他们的不该是空营地。'
     ],
     objective: '在沼泽地带挡住黑鸦的连续奔袭，反攻并摧毁他们的主堡。',
     outro: '沼泽吞掉了太多马蹄。最后一批奔袭者没有再回来，他们的马在泥里站了一夜，第二天被你的农民牵了回来。'
   },
   {
+    from: '大教堂祭司 · 赛琳娜',
+    signal: '信号 · 混杂噪音',
     intro: [
-      '黑鸦的投石车开始往城里扔东西。不是石头——是裹着腐肉的陶罐。砸开的地方，三天之内没有人敢靠近。',
-      '大教堂的祭司说，火与石灰能压住疫气。你需要先把那些投石车拆掉，再把干净的井水引回城里。'
+      '指挥官，请离城墙远一点。他们扔进来的不是石头——是裹着腐肉的陶罐。',
+      '砸开的地方，三天之内没人敢靠近。井水已经开始发苦。',
+      '火与石灰能压住疫气，但得先把那些投石车拆掉。我把祭坛的火留给你，别让它灭。'
     ],
     objective: '摧毁黑鸦的攻城队与主堡，保住营地不被瘟疫拖垮。',
     outro: '石灰撒过的地方，第二年春天长出了很密的草。祭司说那是死者的谢意，也说那是活人的。'
   },
   {
+    from: '全军 · 阵前',
+    signal: '信号 · 极强',
     intro: [
-      '王座厅的门是开着的。黑鸦之王坐在那里，盔甲上还沾着边境的火灰——他从一开始就没有打算退。',
-      '你身后是五场战役剩下的所有人。他们没有喊口号，只是把盾牌往前挪了半步。'
+      '王座厅的门是开着的。黑鸦之王坐在那里，盔甲上还沾着边境的火灰——他从一开始就没打算退。',
+      '你身后是五场战役剩下的所有人。风把他们的旗吹得笔直。',
+      '他们没有喊口号，只是把盾牌往前挪了半步。指挥官，这是最后一战了。'
     ],
     objective: '攻入王座厅，击溃黑鸦之王，夺回铁与王冠。',
     outro: '铁冠从台阶上滚下来，停在你脚边。你没有立刻捡起来——你先把它擦干净了。'
@@ -1320,10 +1335,10 @@ const TUT_STEP_SECONDS = 45;
 const TUT_STEPS = [
   {
     id: 'move',
-    text: '框选我们的战士，右键点地面让他们列阵。',
-    tip: '左键拖框选中，右键点地面 = 移动',
-    need: ['moveOrder'],
-    check: () => !!S.tutSeen.moveOrder && tutArmy().length > 0
+    text: '框选任意部队，然后点一下地面让他们前进。',
+    tip: '左键拖框选中 · 点地面即前进（右键是攻击移动）',
+    // 放宽：框选过 + 点过地面就算过；右键攻击移动同样算
+    check: () => !!S.tutSeen.moveOrder || (!!S.tutSeen.selectAny && !!S.tutSeen.groundClick)
   },
   {
     id: 'gather',
@@ -1625,6 +1640,18 @@ const Sound = {
     if (gap) this.last[name] = now;
     switch (name) {
       case 'ui': this.tone(520, .05, 'sine', .035); break;
+      case 'radioOpen':
+        this.noise(.22, .05, 2600);
+        this.tone(880, .09, 'sine', .05);
+        this.tone(1320, .12, 'sine', .04, 0, .07);
+        break;
+      case 'radioClose':
+        this.tone(660, .1, 'sine', .04, -180);
+        this.noise(.14, .035, 1800);
+        break;
+      case 'type':
+        this.tone(1800 + Math.random() * 400, .012, 'square', .012);
+        break;
       case 'coin': this.tone(1046, .09, 'sine', .045); this.tone(1568, .12, 'sine', .03, 0, .05); break;
       case 'sword': this.noise(.08, .045, 2400); this.tone(190, .1, 'triangle', .02, -40); break;
       case 'bow': this.tone(360, .08, 'triangle', .012, -100); this.noise(.1, .012, 2800); break;
@@ -3733,6 +3760,7 @@ function tryTrain(type, n = 1) {
     tryTrain._pending += cost;
   }
   if (tryTrain._pending) { goldFeedback(-tryTrain._pending); tryTrain._pending = 0; }
+  if (TOUCH_UI && added) setDrawer(false);   // 训练下单后同样收回
   if (!added) {
     if (line.queue.length + (line.cur ? 1 : 0) >= cap) toast('该产线已排满，等待出兵后再排', 'warn', 'sword');
     else if (def.hero && (heroAlive() || heroInProduction())) toast('英雄已在场或正在受封', 'warn', 'hero');
@@ -4057,6 +4085,7 @@ function startPlacement(type) {
   canvas.style.cursor = 'crosshair';
   Sound.play('buildStart');
   updateCards();
+  if (TOUCH_UI) setDrawer(false);   // 进入放置态：先收起抽屉，把整块画布让出来
 }
 function withinBuildRadius(type, tx, ty) {
   const d = B[type];
@@ -4128,6 +4157,7 @@ function placeBuilding() {
   cancelPlacement(true);
   if (S.buildQ.cur) S.buildQ.cur = null;
   if (S.buildQ.queue.length) S.buildQ.cur = S.buildQ.queue.shift();
+  if (TOUCH_UI) setDrawer(false);        // 造完自动收回抽屉，把视野还给战场
   updateHud(true); updateCards(); renderQueue();
 }
 function deployBaseVehicle(u) {
@@ -6714,6 +6744,38 @@ const els = {
 };
 function icon(id) { return `<svg><use href="#i-${id}"></use></svg>`; }
 
+/* ===== v2.3.0 竖屏：底部指令抽屉 / 小地图折叠 ===== */
+function drawerEl() { return document.getElementById('sidebar'); }
+function drawerIsOpen() { const sb = drawerEl(); return !!(sb && sb.classList.contains('drawer-open')); }
+function setDrawer(open) {
+  const sb = drawerEl();
+  if (!sb) return;
+  sb.classList.toggle('drawer-open', !!open);
+}
+function minimapEl() { return document.querySelector('.minimap-panel'); }
+function minimapIsOpen() { const mp = minimapEl(); return !!(mp && mp.classList.contains('mini-open')); }
+function setMiniMap(open) {
+  const mp = minimapEl();
+  if (!mp) return;
+  mp.classList.toggle('mini-open', !!open);
+  if (open) setDrawer(false);
+}
+function collapseTouchPanels() { setDrawer(false); setMiniMap(false); }
+
+/* 基地车选中时，底部弹出一个显眼的「展开基地」大按钮 */
+function selectedBaseVehicle() {
+  return (S.selected || []).find(u => u && u.type === 'baseVehicle' && u.hp > 0 && !u.garrisoned) || null;
+}
+function updateDeployFab() {
+  const fab = document.getElementById('deploy-fab');
+  if (!fab) return;
+  const bv = S.mode === 'playing' && !S.paused && !S.placing && !S.superAim ? selectedBaseVehicle() : null;
+  const show = !!(bv && TOUCH_UI);
+  if (fab.hidden === !show) return;      // 无变化不碰 DOM
+  fab.hidden = !show;
+  document.body.classList.toggle('deploy-open', show);
+}
+
 function renderTabs() {
   $$('#command-tabs .tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === S.tab));
 }
@@ -6736,8 +6798,9 @@ function renderCards() {
     if (k === 'super_entry') return !!S.supersEnabled;
     if (isSuperKey(k)) {
       if (!S.supersEnabled) return false;
-      if (!factionSuperMatch(k)) return false;
-      // 超武已改为「建筑落成即装备」，科技卡不再作为入口
+      // 超武【建筑】卡必须保留，否则玩家永远造不出 T3 超武建筑（图标也就永远不出现）；
+      // 只有旧的超武【科技】卡不再作为入口。
+      if (SUPER_BUILDINGS.has(k)) return factionSuperMatch(k);
       return false;
     }
     if (k === 'fanatic' && S.faction !== 'raven') return false;
@@ -6859,6 +6922,7 @@ function showTooltip(key, btn) {
 function hideTooltip() { if (els.tip) els.tip.hidden = true; }
 function onCard(key, ev) {
   if (S.mode !== 'playing' || S.paused) return;
+  if (performance.now() - (S.startedAt || 0) < 350) return;   // 开局幽灵 click
   if (key === 'super_entry') { armSuper(); return; }
   if (TECH[key]) { researchTech(key); return; }
   if (!isUnlocked(key)) { toast('该军备尚未解锁，通关章节后获得', 'warn', 'scroll'); Sound.play('ui'); return; }
@@ -7070,6 +7134,7 @@ function updateHud(force = false) {
   if (force || els.gold.textContent != g) els.gold.textContent = g;
   if (force || els.pop.textContent != `${p}/${cap}`) els.pop.textContent = `${p}/${cap}`;
   if (force || els.army.textContent != a) els.army.textContent = a;
+  updateDeployFab();
   if (els.faith && S.faith) {
     const f = S.faith;
     const txt = f.cost > 0 ? (f.prod + '/' + f.cost) : String(f.prod);
@@ -7100,6 +7165,8 @@ function selectionSignature() {
 }
 function updateSelectionPanel(force = false) {
   if (!els.selEmpty) return;
+  const sb = drawerEl();
+  if (sb) sb.classList.toggle('has-selection', !!(S.selected.length || S.selectedBuilding || S.inspect));
   const sig = selectionSignature();
   if (!force && sig === S.selSig) return;
   S.selSig = sig;
@@ -7411,6 +7478,7 @@ function selectAt(sx, sy, add) {
   }
   updateSelectionPanel(true);
   announceSelection();
+  if (S.selected.length) tutEmit('selectAny', {});
   Sound.play('ui');
 }
 function dragSelect(d) {
@@ -7430,6 +7498,7 @@ function dragSelect(d) {
   S.selectedBuilding = null; S.inspect = null;
   updateSelectionPanel(true);
   announceSelection();
+  if (S.selected.length) tutEmit('selectAny', {});
 }
 function commandAt(sx, sy) {
   if (S.placing) { cancelPlacement(); return; }
@@ -7456,6 +7525,7 @@ function commandAt(sx, sy) {
   }
   const n = S.selected.length;
   const cols = Math.ceil(Math.sqrt(n));
+  tutEmit('groundClick', {});
   tutEmit('moveOrder', { units: S.selected.length });
   S.selected.forEach((u, i) => {
     const row = Math.floor(i / cols), col = i % cols;
@@ -7710,7 +7780,13 @@ function bindUI() {
     if (e.target && e.target.id === 'tut-dismiss') { e.preventDefault(); tutDismissGuide(); }
   });
   $$('#command-tabs .tab').forEach(tab => tab.addEventListener('click', () => {
+    const wasActive = tab.dataset.tab === S.tab;
     S.tab = tab.dataset.tab; renderTabs(); renderCards(); hideTooltip(); Sound.play('ui');
+    // 触屏：点页签展开抽屉，再点同一个页签收起
+    if (TOUCH_UI) {
+      if (performance.now() - (S.startedAt || 0) < 350) return;   // 开局幽灵 click
+      setDrawer(wasActive && drawerIsOpen() ? false : true);
+    }
   }));
   if (els.selContent) els.selContent.addEventListener('click', e => {
     const unitBtn = e.target.closest('[data-unit-action]');
@@ -7742,12 +7818,15 @@ function bindUI() {
   const shakeBox = $('#opt-shake');
   if (shakeBox) shakeBox.addEventListener('change', e => { S.shakeOn = e.target.checked; });
   $('#btn-resume').addEventListener('click', togglePause);
-  if (els.superBtn) els.superBtn.addEventListener('pointerdown', e => { e.preventDefault(); armSuper(); });
-  const superHud = $('#super-hud');
-  // pointerdown 而不是 click：真实鼠标的 click 会被上层输入处理吞掉（JS 的 .click() 却能过）
-  if (superHud) superHud.addEventListener('pointerdown', e => { e.preventDefault(); armSuper(); });
-  const miniHud = $('#mini-hud');
-  if (miniHud) miniHud.addEventListener('pointerdown', e => { e.preventDefault(); armMini(); });
+  // 真实鼠标的 click 会被上层输入处理吞掉，所以主通道是 pointerdown；
+  // 再用 bindPress 保留 click，键盘与自动化脚本同样能触发。
+  bindPress(els.superBtn, () => armSuper());
+  bindPress($('#deploy-fab'), () => {
+    const bv = selectedBaseVehicle();
+    if (bv) deployBaseVehicle(bv);
+  });
+  bindPress($('#super-hud'), () => armSuper());
+  bindPress($('#mini-hud'), () => armMini());
   setInterval(updateSuperUI, 250);
   updateSuperUI();
   $('#btn-pause').innerHTML = icon('pause');
@@ -7758,10 +7837,36 @@ function bindUI() {
   $('#btn-restart-pause').addEventListener('click', () => { hidePause(); restartGame(); });
   $('#btn-restart').addEventListener('click', advanceFromEnd);
   $('#btn-menu').addEventListener('click', () => { hideEndScreen(); goMenu(); });
-  $('#btn-story-start')?.addEventListener('click', hideStoryBriefing);
-  $('#btn-story-skip')?.addEventListener('click', hideStoryBriefing);
+  bindBriefingOnce();
+  bindPress($('#btn-story-start'), () => hideStoryBriefing());
+  bindPress($('#btn-story-skip'), () => hideStoryBriefing());
   mini.addEventListener('pointerdown', minimapClick);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // 抽屉/小地图展开时，画布上的第一下只用来收起，避免误下达指令
+  canvas.addEventListener('touchstart', e => {
+    if (!TOUCH_UI) return;
+    if (S.placing || S.superAim || S.miniAim || S.forceAim) return;
+    if (drawerIsOpen() || minimapIsOpen()) {
+      collapseTouchPanels();
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, { passive: false, capture: true });
+  const mpEl = minimapEl();
+  if (mpEl) mpEl.addEventListener('pointerdown', e => {
+    if (!TOUCH_UI) return;
+    const open = minimapIsOpen();
+    if (!open) {
+      // 折叠态：整个小方块都是「展开」热区
+      e.preventDefault(); e.stopPropagation();
+      setMiniMap(true);
+      return;
+    }
+    if (e.target.closest && e.target.closest('.minimap-head')) {
+      e.preventDefault(); e.stopPropagation();
+      setMiniMap(false);
+    }
+  }, true);
   canvas.addEventListener('touchstart', e => { if (TOUCH_UI) { e.preventDefault(); onTouchStart(e); } }, { passive: false });
   canvas.addEventListener('touchmove', e => { if (TOUCH_UI) { e.preventDefault(); onTouchMove(e); } }, { passive: false });
   canvas.addEventListener('touchend', e => { if (TOUCH_UI) { e.preventDefault(); onTouchEnd(e); } }, { passive: false });
@@ -8013,7 +8118,7 @@ function onPointerUp(e) {
   if (hit && hit.type === 'unit' && hit.ref.team === PLAYER) selectAt(sx, sy, e.shiftKey);
   else if (hit && hit.type === 'building' && hit.ref.team === PLAYER) selectAt(sx, sy, false);
   else if (hit && (hit.type === 'gold' || (hit.ref && hit.ref.team !== PLAYER))) commandAt(sx, sy);
-  else if (S.selected.length) clearSelection();
+  else if (S.selected.length) { tutEmit('groundClick', {}); clearSelection(); }
   else selectAt(sx, sy, e.shiftKey);
 }
 function onWheel(e) {
@@ -8127,6 +8232,15 @@ function onKeyDown(e) {
 /* ------------- flow ------------- */
 function playIntroToasts() {
   const L = currentLevel();
+  // 竖屏第一次开局用轻量 Toast 替代原来的中央大黑框
+  if (TOUCH_UI) {
+    let shown = false;
+    try { shown = sessionStorage.getItem('ic.touchTip') === '1'; } catch (_) {}
+    if (!shown) {
+      try { sessionStorage.setItem('ic.touchTip', '1'); } catch (_) {}
+      setTimeout(() => toast('横屏视野更宽 · 单指拖动移动视角 · 双指缩放', '', 'scroll'), 320);
+    }
+  }
   if (S.run === 'skirmish') {
     setTimeout(() => toast(`遭遇战 · ${(MAP_THEMES[S.mapTheme] || MAP_THEMES.border).name}｜起始金币 ${S.gold}｜初始步兵 ${(S.skirmish && S.skirmish.inf) || 0}｜超级武器${S.supersEnabled ? '启用' : '禁用'}`, 'warn', 'shield'), 700);
     setTimeout(() => toast('摧毁敌方主堡即可取胜；地图上会刷新奖励箱，派兵去捡。', '', 'scroll'), 1700);
@@ -8141,6 +8255,44 @@ function playIntroToasts() {
   setTimeout(() => toast('基地车已就绪：选中后点击「部署为基地」，可在远处展开新主堡；工坊也能继续制造。', '', 'workshop'), 5600);
   if (S.allyEnabled) setTimeout(() => toast('青杉盟军已在远处建立营地：他们会自行出兵、进攻黑鸦，并共享视野。', '', 'shield'), 6400);
 }
+let briefTyper = null;
+function typeBriefing(paras) {
+  const host = $('#story-body');
+  if (!host) return;
+  host.innerHTML = paras.map(() => '<p></p>').join('');
+  const nodes = [...host.querySelectorAll('p')];
+  if (briefTyper) { clearInterval(briefTyper); briefTyper = null; }
+  let pi = 0, ci = 0;
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    nodes.forEach((n, i) => { n.textContent = paras[i]; });
+    const caret = host.querySelector('.caret');
+    if (caret) caret.remove();
+    if (briefTyper) { clearInterval(briefTyper); briefTyper = null; }
+    S.briefDone = true;
+  };
+  S.briefDone = false;
+  S.briefFinish = finish;
+  const allDone = () => nodes.every((n, i) => n.textContent.length >= paras[i].length);
+  briefTyper = setInterval(() => {
+    if (finished) return;
+    if (allDone()) { finish(); return; }        // 看门狗：全部打完就一定收尾
+    if (pi >= paras.length) { finish(); return; }
+    const text = paras[pi];
+    if (ci < text.length) {
+      ci = Math.min(text.length, ci + 2);
+      nodes[pi].textContent = text.slice(0, ci);
+      if (ci % 6 === 0) Sound.play('type');
+      if (ci >= text.length) { pi++; ci = 0; }
+    } else { pi++; ci = 0; }
+    if (allDone()) finish();
+  }, 34);
+}
+function briefComplete() {
+  if (S.briefFinish) S.briefFinish();
+}
 function showStoryBriefing() {
   const st = STORY[S.campaignLevel];
   if (!st) { S.mode = 'playing'; return; }
@@ -8148,15 +8300,65 @@ function showStoryBriefing() {
   const n = S.campaignLevel + 1;
   const scr = $('#story-screen');
   if (!scr) { S.mode = 'playing'; playIntroToasts(); return; }
-  $('#story-kicker').textContent = `第 ${CN_NUM[n] || n} 章 · 赤蔷薇纪年`;
-  $('#story-title').textContent = currentLevel().name;
-  $('#story-body').innerHTML = st.intro.map(p => `<p>${p}</p>`).join('');
-  $('#story-objective').textContent = '作战目标 · ' + st.objective;
+  const L = currentLevel();
+  $('#story-kicker').textContent = `第 ${CN_NUM[n] || n} 章 · 赤蔷薇纪年 · 加密传输`;
+  $('#story-title').textContent = L.name;
+  $('#brief-trait').textContent = `敌军特质 · ${L.trait}`;
+  const fromEl = $('#brief-from');
+  const sigEl = $('#brief-signal');
+  if (fromEl) fromEl.textContent = st.from || '前线指挥部';
+  if (sigEl) sigEl.textContent = st.signal || '信号 · 稳定';
+  $('#story-objective').textContent = st.objective;
   scr.hidden = false;
+  scr.classList.remove('show');
   requestAnimationFrame(() => scr.classList.add('show'));
-  Sound.play('horn');
+  typeBriefing(st.intro);
+  Sound.play('radioOpen');
+}
+/* pointerdown 给手感，click 给键盘与自动化；两者只触发一次 */
+function bindPress(el, fn) {
+  if (!el) return;
+  let lastPointer = 0;
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    lastPointer = performance.now();
+    fn(e);
+  });
+  el.addEventListener('click', e => {
+    if (performance.now() - lastPointer < 500) return;
+    fn(e);
+  });
+}
+function bindBriefingOnce() {
+  if (bindBriefingOnce._done) return;
+  bindBriefingOnce._done = true;
+  const scr = $('#story-screen');
+  if (!scr) return;
+  // 点击任意处：没打完就立刻打完，打完了就不再拦截（按钮各管各的）
+  scr.addEventListener('pointerdown', e => {
+    if (S.mode !== 'briefing') return;
+    if (e.target.closest && e.target.closest('button')) return;
+    if (S.briefDone) return;
+    e.preventDefault();
+    briefComplete();
+    Sound.play('radioClose');
+  }, true);
+  window.addEventListener('keydown', e => {
+    if (S.mode !== 'briefing') return;
+    if (e.key === 'Escape') { e.preventDefault(); hideStoryBriefing(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); hideStoryBriefing(); return; }
+    if (e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      if (!S.briefDone) { briefComplete(); Sound.play('radioClose'); }
+      return;
+    }
+    if (!S.briefDone) { briefComplete(); }
+  }, true);
 }
 function hideStoryBriefing() {
+  if (briefTyper) { clearInterval(briefTyper); briefTyper = null; }
+  Sound.play('radioClose');
   const scr = $('#story-screen');
   if (scr) {
     scr.classList.remove('show');
@@ -8166,13 +8368,15 @@ function hideStoryBriefing() {
   playIntroToasts();
 }
 function startGame() {
+  S.startedAt = performance.now();     // 触屏上「开始」那一下的合成 click 会落到战场 UI 上
   Sound.init(); Sound.play('horn');
   clearToasts();
   S.diffKey = $$('.diff-option').find(b => b.classList.contains('active'))?.dataset.diff || S.diffKey;
   const allyToggle = $('#ally-toggle');
   S.allyEnabled = allyToggle ? allyToggle.classList.contains('active') : params.get('ally') === '1';
   const modeTab = $$('#mode-tabs .mode-tab').find(b => b.classList.contains('active'));
-  const modeSel = modeTab ? modeTab.dataset.mode : 'campaign';
+  // 菜单里已没有「教学」页签；URL ?mode=tutorial 仍要在 autostart 时生效（自动化与回归用）
+  const modeSel = modeTab ? modeTab.dataset.mode : (S.tutorial ? 'tutorial' : 'campaign');
   S.tutorial = modeSel === 'tutorial';
   S.tutPlan = S.tutorial ? 'skirmish' : null;
   S.tutStep = 0;
@@ -8334,6 +8538,7 @@ window.IronCrown = {
   tutSkip: () => tutSkip(),
   superBuilding: () => (S.superKey && SUPERS[S.superKey]) ? SUPERS[S.superKey].building : null,
   damageStage: (b) => damageStageOf(b),
+  buildingSize: (t) => (B[t] ? { w: B[t].w, d: B[t].d } : null),
   economy: {
     hud: () => updateHud(true),
     queue: (t) => queueBuilding(t),
@@ -9500,13 +9705,11 @@ if (touchTest === '1' && S.mode === 'playing') {
   const sb = cs(document.getElementById('sidebar'));
   const card = document.querySelector('.cmd-card');
   const hb = cs(document.getElementById('hintbar'));
-  const rh = cs(document.getElementById('rotate-hint'));
   out.css = {
     sidebarTop: sb ? sb.top : null,
     sidebarBottom: sb ? sb.bottom : null,
     cardMinH: card ? Math.round(card.getBoundingClientRect().height) : 0,
     hintbar: hb ? hb.display : null,
-    rotateHint: rh ? rh.display : null,
     vw: innerWidth, vh: innerHeight
   };
   window.__touch = out;

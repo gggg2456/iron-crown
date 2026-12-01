@@ -586,15 +586,7 @@ body.touch-ui .selection-panel { min-height: 84px; max-height: 22vh; overflow-y:
 body.touch-ui .sel-act { min-height: 38px; min-width: 64px; font-size: 11px; }
 body.touch-ui .sel-actions { gap: 6px; flex-wrap: wrap; }
 
-/* 横屏提示 */
-#rotate-hint { display: none; }
-@media (max-width: 900px) {
-  body.touch-ui #rotate-hint {
-    display: block; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    background: rgba(10,12,10,.86); border: 1px solid rgba(220,200,140,.35); border-radius: 10px;
-    padding: 12px 18px; color: #f0dcb0; font-size: 13px; z-index: 60; pointer-events: none;
-  }
-}
+/* v2.3.0：中央「横屏视野更宽」黑框已移除，改为开局一次的 3 秒 Toast（见 playIntroToasts） */
 
 /* ---- 阵营分配槽位表（v1.8.0）---- */
 .cfg-slots-head { margin-top: 2px; }
@@ -881,7 +873,7 @@ body[data-faction="raven"] { --faction: 62,48,78;   --faction-bright: #d9c6f2; }
 .tut-skip { pointer-events: auto; }
 @media (max-width: 760px), (pointer: coarse) {
   body.touch-ui .tutorial-panel {
-    left: 8px; right: 8px; width: auto; top: 62px;
+    left: 8px; right: 108px; width: auto; top: 46px;
     max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
     font-size: 12px; z-index: 48;
   }
@@ -959,4 +951,246 @@ body[data-faction="raven"] { --faction: 62,48,78;   --faction-bright: #d9c6f2; }
   .super-hud { bottom: calc(46vh + 14px); left: 8px; transform: none; max-width: calc(100vw - 16px); }
   .super-hud:hover { transform: translateY(-1px); }
   #mini-hud { bottom: calc(46vh + 14px); left: 8px; right: auto; }
+}
+
+
+/* ===== v2.3.0 红警式任务简报 ===== */
+.story-screen { background: radial-gradient(ellipse at 50% 40%, rgba(14,18,16,.5), rgba(3,5,4,.92)); }
+.story-screen .briefing {
+  width: min(980px, 94vw);
+  padding: 26px 28px 20px;
+  background:
+    linear-gradient(180deg, rgba(16,20,17,.97), rgba(8,10,9,.99)),
+    repeating-linear-gradient(0deg, rgba(120,200,150,.03) 0 1px, transparent 1px 3px);
+  border-color: rgba(150,210,175,.28);
+  box-shadow: 0 30px 80px rgba(0,0,0,.75), inset 0 0 60px rgba(60,120,90,.06);
+}
+.brief-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 26px; align-items: start; }
+
+/* 左：无线电传输头像 */
+.brief-portrait { display: flex; flex-direction: column; gap: 10px; }
+.bp-frame {
+  position: relative; width: 100%; aspect-ratio: 3 / 3.4; overflow: hidden;
+  border: 1px solid rgba(150,210,175,.3);
+  background:
+    radial-gradient(ellipse at 50% 32%, rgba(90,160,120,.18), transparent 62%),
+    linear-gradient(180deg, #0d1512, #050807);
+  box-shadow: inset 0 0 40px rgba(0,0,0,.8);
+}
+.bp-grid {
+  position: absolute; inset: 0; opacity: .25;
+  background-image:
+    linear-gradient(rgba(120,220,160,.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,220,160,.16) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.bp-crest {
+  position: absolute; left: 50%; top: 46%; width: 62%; height: 62%;
+  transform: translate(-50%, -50%); color: rgba(168,226,190,.62);
+  filter: drop-shadow(0 0 16px rgba(120,220,160,.35));
+}
+.bp-scan {
+  position: absolute; left: 0; right: 0; height: 22%;
+  background: linear-gradient(180deg, transparent, rgba(150,240,190,.14), transparent);
+  animation: bpScan 3.4s linear infinite;
+}
+@keyframes bpScan { 0% { top: -25%; } 100% { top: 100%; } }
+.bp-tag {
+  position: absolute; left: 8px; bottom: 8px;
+  font-family: var(--font-en); font-size: 9px; letter-spacing: .28em;
+  color: #8fe6b8; text-shadow: 0 0 10px rgba(120,230,170,.6);
+  animation: bpBlink 1.15s steps(1) infinite;
+}
+@keyframes bpBlink { 50% { opacity: .25; } }
+.bp-wave { display: flex; align-items: flex-end; gap: 3px; height: 26px; padding: 0 2px; }
+.bp-wave i {
+  flex: 1; background: linear-gradient(180deg, rgba(150,240,190,.85), rgba(90,180,130,.35));
+  border-radius: 1px; height: 18%;
+  animation: bpWave 1.1s ease-in-out infinite;
+}
+.bp-wave i:nth-child(2) { animation-delay: .12s; }
+.bp-wave i:nth-child(3) { animation-delay: .24s; }
+.bp-wave i:nth-child(4) { animation-delay: .36s; }
+.bp-wave i:nth-child(5) { animation-delay: .48s; }
+.bp-wave i:nth-child(6) { animation-delay: .6s; }
+.bp-wave i:nth-child(7) { animation-delay: .72s; }
+@keyframes bpWave { 0%, 100% { height: 14%; } 50% { height: 100%; } }
+.bp-meta { display: flex; flex-direction: column; gap: 2px; }
+.bp-meta span { font-size: 11px; letter-spacing: .1em; color: #b9d7c4; }
+.bp-meta i { font-style: normal; font-size: 9px; letter-spacing: .16em; color: #6f947f; }
+
+/* 右：电文 */
+.brief-text { min-width: 0; }
+.brief-text h2 { margin: 6px 0 0; color: #eaf6ec; text-shadow: 0 0 26px rgba(120,220,160,.2); }
+.brief-trait {
+  margin: 8px 0 0; font-size: 10px; letter-spacing: .18em; color: #86a992;
+  padding-left: 10px; border-left: 2px solid rgba(140,220,170,.4);
+}
+.brief-text .story-body { margin: 16px 0 0; }
+.brief-text .story-body p {
+  margin: 0 0 10px; font-size: 13px; line-height: 2.05; color: #cfe6d6; letter-spacing: .02em;
+  min-height: 1.2em;
+}
+.brief-text .story-body p::first-letter { float: none; font-size: inherit; padding: 0; color: inherit; }
+.brief-text .story-body p .caret {
+  display: inline-block; width: .5em; height: 1em; vertical-align: -.15em;
+  background: rgba(150,240,190,.85); animation: bpBlink .8s steps(1) infinite;
+}
+.brief-text .story-objective {
+  margin: 16px 0 4px; padding: 10px 14px;
+  border-left: 2px solid #b8863f;
+  background: linear-gradient(90deg, rgba(200,150,70,.14), transparent);
+  color: #f0dca8; font-size: 11.5px; letter-spacing: .05em;
+}
+.brief-text .story-objective::before { content: "◆ "; color: #d8a24a; }
+.brief-hint { margin: 10px 0 0; font-size: 9.5px; letter-spacing: .1em; color: #5f7a69; }
+.brief-text .modal-actions { margin-top: 16px; }
+
+@media (max-width: 820px) {
+  .brief-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .brief-portrait { flex-direction: row; align-items: center; gap: 12px; }
+  .bp-frame { width: 96px; aspect-ratio: 1; }
+  .bp-wave { display: none; }
+}
+
+
+/* ===== v2.3.0 竖屏适配 ①顶部状态栏瘦身（高度 42px ≈ 5%）===== */
+body.touch-ui #topbar {
+  height: 42px; min-height: 42px; max-height: 42px;
+  padding: 0 8px; gap: 2px; align-items: center; overflow: hidden;
+}
+body.touch-ui .brand { display: none; }
+body.touch-ui .resources {
+  gap: 12px; flex: 1 1 auto; min-width: 0; height: 42px; align-items: center;
+}
+body.touch-ui .resource {
+  min-width: 0; height: 42px; padding: 0; gap: 3px;
+  background: none; border: 0; box-shadow: none; flex: 0 0 auto;
+}
+body.touch-ui .resource .res-icon { display: none; }
+body.touch-ui .resource small { display: none; }
+body.touch-ui .resource b { font-size: 13px; letter-spacing: .02em; }
+/* 触屏只保留 金币 / 民心 / 人口，第 4 项（部队数）隐藏 */
+body.touch-ui .resources > .resource:nth-child(4) { display: none; }
+body.touch-ui .sys-buttons { gap: 4px; }
+body.touch-ui .sys-buttons .icon-btn { width: 28px; height: 28px; }
+body.touch-ui .sys-buttons .icon-btn svg { width: 15px; height: 15px; }
+
+
+/* ===== v2.3.0 竖屏适配 ②底部指令抽屉 ===== */
+body.touch-ui #sidebar {
+  top: auto; left: 0; right: 0; bottom: 0;
+  width: auto; max-height: none; gap: 0;
+  padding: 0 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;                 /* 只有子面板接收触摸，画布不被整条挡住 */
+}
+body.touch-ui #sidebar > * { pointer-events: auto; }
+
+body.touch-ui .command-panel {
+  min-height: 0; flex: none;
+  border-radius: 10px 10px 0 0;
+  background: rgba(8, 10, 8, .86);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, .5);
+}
+body.touch-ui .command-tabs { padding: 0 4px; border-bottom: 1px solid rgba(213, 179, 110, .16); }
+body.touch-ui .command-tabs .tab { padding: 9px 0 8px; font-size: 12px; letter-spacing: .1em; }
+body.touch-ui .command-tabs .tab em { display: none; }
+
+body.touch-ui #command-grid,
+body.touch-ui #command-queue {
+  max-height: 0; opacity: 0; overflow: hidden;
+  padding-top: 0; padding-bottom: 0;
+  transition: max-height .22s ease, opacity .16s ease, padding .18s ease;
+}
+body.touch-ui #sidebar.drawer-open #command-grid {
+  max-height: 30vh; opacity: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 6px 6px 2px;
+}
+body.touch-ui #sidebar.drawer-open #command-queue {
+  max-height: 46px; opacity: 1; padding: 0 9px 2px;
+}
+
+/* 选中条：只在真的选中东西时出现，平时零占位 */
+body.touch-ui .selection-panel {
+  flex: none; min-height: 0; max-height: 0; padding: 0; opacity: 0;
+  border-width: 0; overflow: hidden;
+  transition: max-height .2s ease, opacity .16s ease;
+}
+body.touch-ui #sidebar.has-selection .selection-panel {
+  max-height: 70px; opacity: 1; border-width: 1px; padding: 2px 6px;
+}
+body.touch-ui .selection-panel .selection-empty { display: none; }
+body.touch-ui .selection-content { padding: 4px 6px; gap: 4px; }
+body.touch-ui .selection-panel .sel-meta,
+body.touch-ui .selection-panel .sel-extra { display: none; }
+body.touch-ui .selection-panel .sel-hp { margin: 0; }
+
+/* ===== v2.3.0 竖屏适配 ③小地图折叠为浮动小方块 ===== */
+body.touch-ui .minimap-panel {
+  position: fixed; top: 48px; right: 8px; width: 92px;
+  padding: 3px; opacity: .55; z-index: 41;
+  background: rgba(8, 10, 8, .72); border-radius: 4px;
+  transition: width .2s ease, opacity .2s ease;
+}
+body.touch-ui .minimap-panel .minimap-head,
+body.touch-ui .minimap-panel .mini-legend { display: none; }
+body.touch-ui .minimap-panel .minimap-frame { height: 56px; }
+body.touch-ui .minimap-panel.mini-open {
+  width: min(74vw, 300px); opacity: 1; z-index: 49;
+  background: rgba(8, 10, 8, .95);
+}
+body.touch-ui .minimap-panel.mini-open .minimap-head { display: flex; }
+body.touch-ui .minimap-panel.mini-open .minimap-frame { height: 148px; }
+
+/* ===== v2.3.0 竖屏适配 ④开始按钮固定贴底 ===== */
+body.touch-ui #start-screen { align-items: stretch; justify-content: center; }
+body.touch-ui #start-screen .start-inner {
+  width: 100%; max-height: 100dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 0 92px;
+}
+body.touch-ui #btn-start {
+  position: fixed; left: 8px; right: 8px; width: auto;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 80; height: 54px; margin: 0;
+}
+body.touch-ui #btn-start .start-btn-main { font-size: 19px; }
+body.touch-ui #btn-start .start-btn-sub { display: none; }
+
+
+/* ===== v2.3.0 竖屏适配 ⑤基地车「展开基地」大按钮 ===== */
+.deploy-fab {
+  position: fixed; left: 12px; right: 12px;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px) + 112px);
+  z-index: 47; height: 54px; display: none;
+  align-items: center; justify-content: center; gap: 10px;
+  border: 1px solid rgba(240, 209, 138, .85);
+  border-radius: 8px; cursor: pointer;
+  background: linear-gradient(180deg, #6d5622, #3a2c11);
+  color: #ffe9b8; font-family: var(--font-display);
+  font-size: 17px; letter-spacing: .22em;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 236, 190, .25);
+  animation: deployPulse 1.8s ease-in-out infinite;
+  pointer-events: auto;
+}
+.deploy-fab svg { width: 20px; height: 20px; color: #ffe0a0; }
+.deploy-fab:active { transform: translateY(1px) scale(.99); }
+@keyframes deployPulse {
+  0%, 100% { box-shadow: 0 8px 26px rgba(0,0,0,.6), 0 0 0 rgba(240,209,138,0); }
+  50%      { box-shadow: 0 8px 26px rgba(0,0,0,.6), 0 0 20px rgba(240,209,138,.5); }
+}
+body.touch-ui #deploy-fab:not([hidden]) { display: flex; }
+
+/* 超武 HUD：拇指够得着的左下角（抽屉之上），比原来浮在屏幕中间更显眼 */
+@media (max-width: 760px), (pointer: coarse) {
+  body.touch-ui .super-hud {
+    left: 8px; right: auto; bottom: calc(6px + env(safe-area-inset-bottom, 0px) + 112px);
+    transform: none; max-width: calc(100vw - 16px); min-height: 52px; z-index: 47;
+  }
+  body.touch-ui .super-hud:hover { transform: none; }
+  body.touch-ui #mini-hud {
+    left: 8px; right: auto; bottom: calc(6px + env(safe-area-inset-bottom, 0px) + 172px);
+  }
+  /* 两者同时出现时上下错开，绝不重叠 */
+  body.touch-ui.deploy-open .super-hud { bottom: calc(6px + env(safe-area-inset-bottom, 0px) + 172px); }
+  body.touch-ui.deploy-open #mini-hud { bottom: calc(6px + env(safe-area-inset-bottom, 0px) + 232px); }
 }
