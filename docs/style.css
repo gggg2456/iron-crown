@@ -1194,3 +1194,20 @@ body.touch-ui #deploy-fab:not([hidden]) { display: flex; }
   body.touch-ui.deploy-open .super-hud { bottom: calc(6px + env(safe-area-inset-bottom, 0px) + 172px); }
   body.touch-ui.deploy-open #mini-hud { bottom: calc(6px + env(safe-area-inset-bottom, 0px) + 232px); }
 }
+
+
+/* ===== v2.3.1 抽屉：【收起】按钮（仅触屏） ===== */
+.drawer-close { display: none; }
+body.touch-ui .command-tabs { grid-template-columns: repeat(5, 1fr) 48px; }
+body.touch-ui .drawer-close {
+  display: block; align-self: center; margin: 0 2px;
+  height: 30px; padding: 0;
+  border: 1px solid rgba(213, 179, 110, .35); border-radius: 4px;
+  background: rgba(0, 0, 0, .35); color: #cdb68d;
+  font-family: var(--font-display); font-size: 11px; letter-spacing: .08em;
+  pointer-events: auto;
+}
+body.touch-ui .drawer-close:active { transform: translateY(1px); color: #ffe6b2; }
+body.touch-ui #sidebar.drawer-open .drawer-close {
+  border-color: rgba(240, 209, 138, .7); color: #f0d8a4;
+}

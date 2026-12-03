@@ -3760,7 +3760,6 @@ function tryTrain(type, n = 1) {
     tryTrain._pending += cost;
   }
   if (tryTrain._pending) { goldFeedback(-tryTrain._pending); tryTrain._pending = 0; }
-  if (TOUCH_UI && added) setDrawer(false);   // 训练下单后同样收回
   if (!added) {
     if (line.queue.length + (line.cur ? 1 : 0) >= cap) toast('该产线已排满，等待出兵后再排', 'warn', 'sword');
     else if (def.hero && (heroAlive() || heroInProduction())) toast('英雄已在场或正在受封', 'warn', 'hero');
@@ -6649,10 +6648,24 @@ function render(now) {
   // selection rectangle
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (S.drag && S.drag.active) {
-    const x = Math.min(S.drag.sx, S.mouse.x), y = Math.min(S.drag.sy, S.mouse.y);
-    const w = Math.abs(S.mouse.x - S.drag.sx), h = Math.abs(S.mouse.y - S.drag.sy);
-    ctx.fillStyle = 'rgba(223,193,123,.08)'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(231,203,139,.7)'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w, h);
+    const r = canvas.getBoundingClientRect();
+    const bx = S.drag.touch ? S.drag.sx - r.left : S.drag.sx;
+    const by = S.drag.touch ? S.drag.sy - r.top : S.drag.sy;
+    const x = Math.min(bx, S.mouse.x), y = Math.min(by, S.mouse.y);
+    const w = Math.abs(S.mouse.x - bx), h = Math.abs(S.mouse.y - by);
+    if (S.drag.touch) {
+      // 触屏：绿色选框，中间十字手把更好看
+      ctx.fillStyle = 'rgba(120,230,150,.10)'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(140,240,170,.9)'; ctx.lineWidth = 1.4;
+      ctx.strokeRect(x + .5, y + .5, w, h);
+      ctx.fillStyle = 'rgba(160,255,190,.75)';
+      for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
+        ctx.fillRect(cx - 2, cy - 2, 4, 4);
+      }
+    } else {
+      ctx.fillStyle = 'rgba(223,193,123,.08)'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(231,203,139,.7)'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w, h);
+    }
   }
 }
 
@@ -6751,6 +6764,8 @@ function setDrawer(open) {
   const sb = drawerEl();
   if (!sb) return;
   sb.classList.toggle('drawer-open', !!open);
+  const btn = document.getElementById('drawer-close');
+  if (btn) btn.textContent = open ? '收起' : '展开';
 }
 function minimapEl() { return document.querySelector('.minimap-panel'); }
 function minimapIsOpen() { const mp = minimapEl(); return !!(mp && mp.classList.contains('mini-open')); }
@@ -6758,7 +6773,6 @@ function setMiniMap(open) {
   const mp = minimapEl();
   if (!mp) return;
   mp.classList.toggle('mini-open', !!open);
-  if (open) setDrawer(false);
 }
 function collapseTouchPanels() { setDrawer(false); setMiniMap(false); }
 
@@ -7780,12 +7794,11 @@ function bindUI() {
     if (e.target && e.target.id === 'tut-dismiss') { e.preventDefault(); tutDismissGuide(); }
   });
   $$('#command-tabs .tab').forEach(tab => tab.addEventListener('click', () => {
-    const wasActive = tab.dataset.tab === S.tab;
     S.tab = tab.dataset.tab; renderTabs(); renderCards(); hideTooltip(); Sound.play('ui');
-    // 触屏：点页签展开抽屉，再点同一个页签收起
+    // 触屏：点页签只负责展开，永不自动收起（收起只能靠【收起】按钮或点战场）
     if (TOUCH_UI) {
       if (performance.now() - (S.startedAt || 0) < 350) return;   // 开局幽灵 click
-      setDrawer(wasActive && drawerIsOpen() ? false : true);
+      setDrawer(true);
     }
   }));
   if (els.selContent) els.selContent.addEventListener('click', e => {
@@ -7842,16 +7855,15 @@ function bindUI() {
   bindPress($('#btn-story-skip'), () => hideStoryBriefing());
   mini.addEventListener('pointerdown', minimapClick);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  // 抽屉/小地图展开时，画布上的第一下只用来收起，避免误下达指令
+  // 点战场 = 收起面板，但这一下照常生效（选兵 / 下达移动指令）
   canvas.addEventListener('touchstart', e => {
     if (!TOUCH_UI) return;
     if (S.placing || S.superAim || S.miniAim || S.forceAim) return;
-    if (drawerIsOpen() || minimapIsOpen()) {
-      collapseTouchPanels();
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    }
-  }, { passive: false, capture: true });
+    if (drawerIsOpen() || minimapIsOpen()) collapseTouchPanels();
+  }, { capture: true, passive: true });
+
+  // 抽屉自己的【收起】按钮
+  bindPress($('#drawer-close'), () => { setDrawer(false); Sound.play('ui'); });
   const mpEl = minimapEl();
   if (mpEl) mpEl.addEventListener('pointerdown', e => {
     if (!TOUCH_UI) return;
@@ -7870,7 +7882,7 @@ function bindUI() {
   canvas.addEventListener('touchstart', e => { if (TOUCH_UI) { e.preventDefault(); onTouchStart(e); } }, { passive: false });
   canvas.addEventListener('touchmove', e => { if (TOUCH_UI) { e.preventDefault(); onTouchMove(e); } }, { passive: false });
   canvas.addEventListener('touchend', e => { if (TOUCH_UI) { e.preventDefault(); onTouchEnd(e); } }, { passive: false });
-  canvas.addEventListener('touchcancel', () => { touchPts.clear(); pinchStart = null; S.panning = null; clearTimeout(longPressTimer); });
+  canvas.addEventListener('touchcancel', () => { touchPts.clear(); pinchStart = null; S.panning = null; touchHold = null; S.drag = null; clearTimeout(longPressTimer); });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
@@ -7885,6 +7897,10 @@ function bindUI() {
 }
 const touchPts = new Map();
 let pinchStart = null, longPressTimer = null;
+/* 触屏长按框选：按住空地 0.3 秒进入框选态，拖动画绿框，松手选中 */
+const TOUCH_HOLD_MS = 300;
+const TOUCH_SLOP_PX = 8;
+let touchHold = null;          // {x, y, id, armed}
 function touchMid() {
   const a = [...touchPts.values()];
   if (!a.length) return { x: 0, y: 0, d: 0 };
@@ -7898,6 +7914,8 @@ function onTouchStart(e) {
   for (const t of e.changedTouches) touchPts.set(t.identifier, { x: t.clientX, y: t.clientY });
   if (touchPts.size === 2) {
     S.drag = null;
+    touchHold = null;
+    clearTimeout(longPressTimer);
     const m = touchMid();
     pinchStart = { d: m.d, z: S.cam.z, cx: m.x, cy: m.y };
     return;
@@ -7906,12 +7924,25 @@ function onTouchStart(e) {
   const t = e.changedTouches[0];
   S.panning = { x: t.clientX, y: t.clientY, moved: false };
   clearTimeout(longPressTimer);
+  touchHold = null;
+  // 放置/瞄准/抽屉展开时不抢手势
+  if (S.placing || S.superAim || S.miniAim || S.forceAim) return;
+  if (drawerIsOpen() || minimapIsOpen()) return;
+  const cr = canvas.getBoundingClientRect();
+  const lx = t.clientX - cr.left, ly = t.clientY - cr.top;
+  const hit = pickAt(lx, ly);
+  // 只有按在空地上才可能是框选；按到单位/建筑/金矿保持点选手感
+  if (hit) return;
+  touchHold = { x: t.clientX, y: t.clientY, id: t.identifier, armed: false };
   longPressTimer = setTimeout(() => {
-    if (!S.panning || S.panning.moved) return;
-    const r = canvas.getBoundingClientRect();
-    attackMoveAt(t.clientX - r.left, t.clientY - r.top);
-    S.panning = null;
-  }, 550);
+    if (!touchHold || !S.panning || S.panning.moved) return;
+    touchHold.armed = true;
+    S.panning = null;                       // 交给框选，期间绝不平移
+    S.drag = { sx: touchHold.x, sy: touchHold.y, active: false, touch: true, add: false };
+    S.mouse.x = touchHold.x - cr.left;
+    S.mouse.y = touchHold.y - cr.top;
+    Sound.play('ui');
+  }, TOUCH_HOLD_MS);
 }
 function onTouchMove(e) {
   if (S.mode !== 'playing') return;
@@ -7926,6 +7957,23 @@ function onTouchMove(e) {
     }
     return;
   }
+  // 长按框选态：只拉框，不动镜头
+  if (S.drag && S.drag.touch && touchPts.size === 1) {
+    const t = e.changedTouches[0];
+    const cr = canvas.getBoundingClientRect();
+    S.mouse.x = t.clientX - cr.left;
+    S.mouse.y = t.clientY - cr.top;
+    if (Math.hypot(t.clientX - S.drag.sx, t.clientY - S.drag.sy) > TOUCH_SLOP_PX) S.drag.active = true;
+    return;
+  }
+  // 还没到 0.3 秒就明显位移 = 玩家在平移，取消框选待定
+  if (touchHold && !touchHold.armed) {
+    const t = e.changedTouches[0];
+    if (Math.hypot(t.clientX - touchHold.x, t.clientY - touchHold.y) > TOUCH_SLOP_PX) {
+      clearTimeout(longPressTimer);
+      touchHold = null;
+    }
+  }
   if (S.panning && touchPts.size === 1) {
     const t = e.changedTouches[0];
     const dx = t.clientX - S.panning.x, dy = t.clientY - S.panning.y;
@@ -7939,6 +7987,21 @@ function onTouchEnd(e) {
   const wasSingle = touchPts.size === 1;
   for (const t of e.changedTouches) touchPts.delete(t.identifier);
   clearTimeout(longPressTimer);
+  // 松手：框选结算
+  if (S.drag && S.drag.touch) {
+    const d = S.drag;
+    S.drag = null;
+    touchHold = null;
+    S.panning = null;
+    if (d.active) {
+      dragSelect({ sx: d.sx, sy: d.sy, add: false });
+      const n = S.selected.length;
+      if (n) toast('已选中 ' + n + ' 个单位', '', 'sword');
+      Sound.play('ui');
+    }
+    return;
+  }
+  touchHold = null;
   if (touchPts.size === 0) pinchStart = null;
   if (!wasSingle || !S.panning || S.panning.moved) { S.panning = null; return; }
   // tap
