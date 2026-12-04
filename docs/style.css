@@ -1211,3 +1211,51 @@ body.touch-ui .drawer-close:active { transform: translateY(1px); color: #ffe6b2;
 body.touch-ui #sidebar.drawer-open .drawer-close {
   border-color: rgba(240, 209, 138, .7); color: #f0d8a4;
 }
+
+
+/* ===== v2.3.2 触屏信息层：不挡视野 / 不刷屏 / 不挡手 ===== */
+body.touch-ui .tooltip { display: none !important; }          /* 触屏永不弹悬浮介绍 */
+.tooltip { pointer-events: none; }
+
+body.touch-ui .card-hint {
+  display: block; flex: none;
+  padding: 5px 9px;
+  font-size: 10px; line-height: 1.5; letter-spacing: .02em;
+  color: #cbbd97;
+  border-bottom: 1px solid rgba(213, 179, 110, .14);
+  background: rgba(0, 0, 0, .22);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none;                                        /* 绝不吃点击 */
+}
+body.touch-ui .card-hint[hidden] { display: none; }
+
+/* 选中信息压成单行条，底部占用 ≤ 55px */
+body.touch-ui #sidebar.has-selection .selection-panel {
+  max-height: 55px; padding: 2px 8px;
+}
+body.touch-ui .selection-panel .sel-top { gap: 7px; }
+body.touch-ui .selection-panel .sel-icon { width: 28px; height: 28px; }
+body.touch-ui .selection-panel .sel-icon svg { width: 20px; height: 20px; }
+body.touch-ui .selection-panel .sel-hp { height: 4px; }
+body.touch-ui .selection-panel .sel-hp span { font-size: 7px; top: -11px; }
+body.touch-ui .selection-panel .sel-content,
+body.touch-ui .selection-panel .selection-content { gap: 3px; padding: 2px 4px; }
+/* 抽屉收起时不给操作按钮占位；展开时才露出 */
+body.touch-ui .selection-panel .sel-actions { display: none; }
+body.touch-ui #sidebar.drawer-open .selection-panel .sel-actions {
+  display: flex; gap: 5px; margin-top: 2px;
+}
+body.touch-ui #sidebar.drawer-open .selection-panel .sel-act { min-height: 30px; font-size: 10px; }
+
+/* 抽屉更透、更矮，中上部完全不碰 */
+body.touch-ui .command-panel {
+  background: rgba(8, 10, 8, .82);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.94), #000 22%);
+  mask-image: linear-gradient(180deg, rgba(0,0,0,.94), #000 22%);
+}
+body.touch-ui #sidebar.drawer-open #command-grid {
+  max-height: 26vh;
+  background: transparent;
+}

@@ -9,6 +9,30 @@
 
 ---
 
+## v2.3.2 移动端信息层重构（视野优先）
+
+| 问题 | 根因 | 修复 |
+| --- | --- | --- |
+| 点开建造菜单就弹"介绍"、停留过久 | `showTooltip` 绑在 `mouseenter`，触屏点按被合成为悬停，`#tooltip` 弹出且永不消失 | `showTooltip()` 首行 `if (TOUCH_UI) return;`；CSS `body.touch-ui .tooltip{display:none!important}` |
+| 大段介绍挡住战场 | tooltip 238px 宽、约 200px 高，固定在中左部 | 改为抽屉内 `#card-hint` 一行：名称 · 价格 · 一句话 |
+| 提示刷屏 | 无自动消失 | **900ms** 自动隐藏；点画布 / 切页签 / 收起抽屉立即隐藏；`pointer-events:none` |
+| 选中信息挡视野 | 选中条 70px + 操作按钮常驻 | 压到 **55px** 单行；抽屉收起时隐藏 `.sel-actions` |
+| 点空地不消失 | 选中部队时点空地走攻击移动，不清选中 | `onTouchEnd` 空地分支：先下单再 `clearSelection()`，面板立即归零 |
+| 抽屉不透 | `.command-panel` 背景 0.86 | `rgba(8,10,8,.82)` + 顶部渐隐 + 展开最高 26vh |
+
+### 验收（CDP 真实触摸 390×844）
+
+`gate_info_layer.py` **PASS**：
+- 中央战场带（x 6–94%，y 14–70%）以 16px 网格采样，**非 canvas 命中 = 0**（开局 / 抽屉展开 / 选中单位 / 点完卡片四种状态）
+- 点卡片：`#card-hint` 出现且 `pointer-events:none` → 1.1s 后自动隐藏；点画布立即隐藏
+- `#tooltip`：`display:none`、`pointer-events:none`
+- 选中条高 **52px**，`.sel-actions` 不占位；点空地后 `has-selection` 消失、面板高 **0**
+- 抽屉：面板高 212px（25%）、背景 `rgba(8,10,8,0.82)`；连点 3 卡队列 **0→3** 且不弹回
+
+### 回归
+
+`gate_touch_box`（长按框选）、`gate_mobile_final`（开始→兵营→工坊→基地车→展开→超武→教程）、经典 300s 基线零漂移，全部 PASS。
+
 ## v2.3.1 移动端阻断级修复
 
 ### 长按拖拽框选（0.3s）

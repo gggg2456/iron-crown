@@ -6774,7 +6774,7 @@ function setMiniMap(open) {
   if (!mp) return;
   mp.classList.toggle('mini-open', !!open);
 }
-function collapseTouchPanels() { setDrawer(false); setMiniMap(false); }
+function collapseTouchPanels() { setDrawer(false); setMiniMap(false); hideCardHint(); }
 
 /* 基地车选中时，底部弹出一个显眼的「展开基地」大按钮 */
 function selectedBaseVehicle() {
@@ -6850,6 +6850,7 @@ function renderCards() {
       if (B[key]) { e.preventDefault(); cancelBuild(key); }
       else if (U[key]) { e.preventDefault(); cancelTrain(key); }
     });
+    btn.addEventListener('pointerdown', () => showCardHint(key));
     btn.addEventListener('mouseenter', () => showTooltip(key, btn));
     btn.addEventListener('mouseleave', hideTooltip);
   });
@@ -6885,6 +6886,8 @@ function updateCards() {
 }
 function showTooltip(key, btn) {
   if (!els.tip) return;
+  // 触屏没有真正的悬停：点按会被合成为 mouseenter，弹出来只会糊住战场
+  if (TOUCH_UI) return;
   const c = cardDef(key), def = c.def;
   const hotkey = HOTKEYS[TABS[S.tab].indexOf(key)];
   if (c.type === 'tech') {
@@ -6934,6 +6937,41 @@ function showTooltip(key, btn) {
   els.tip.style.left = left + 'px'; els.tip.style.top = top + 'px';
 }
 function hideTooltip() { if (els.tip) els.tip.hidden = true; }
+
+/* 触屏：把卡牌介绍压成抽屉里的一行，900ms 自动消失，点别处立刻消失 */
+let cardHintTimer = null;
+function hideCardHint() {
+  clearTimeout(cardHintTimer);
+  cardHintTimer = null;
+  const el = document.getElementById('card-hint');
+  if (el) el.hidden = true;
+}
+function showCardHint(key) {
+  if (!TOUCH_UI) return;
+  const el = document.getElementById('card-hint');
+  if (!el || !key) return;
+  let text = '';
+  try {
+    const c = cardDef(key);
+    const d = c.def || {};
+    const bits = [];
+    if (d.name) bits.push(d.name);
+    if (c.type === 'tech') bits.push('研究 ' + (d.cost || 0) + ' 金');
+    else if (c.type === 'super') bits.push('点击进入瞄准');
+    else bits.push((d.cost || 0) + ' 金');
+    if (d.faithCost) bits.push('民心 -' + d.faithCost);
+    const short = String(d.desc || '').replace(/\s+/g, ' ');
+    if (short) bits.push(short);
+    text = bits.join(' · ');
+  } catch (_) {
+    text = '';
+  }
+  if (!text) { hideCardHint(); return; }
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(cardHintTimer);
+  cardHintTimer = setTimeout(hideCardHint, 900);
+}
 function onCard(key, ev) {
   if (S.mode !== 'playing' || S.paused) return;
   if (performance.now() - (S.startedAt || 0) < 350) return;   // 开局幽灵 click
@@ -7794,7 +7832,7 @@ function bindUI() {
     if (e.target && e.target.id === 'tut-dismiss') { e.preventDefault(); tutDismissGuide(); }
   });
   $$('#command-tabs .tab').forEach(tab => tab.addEventListener('click', () => {
-    S.tab = tab.dataset.tab; renderTabs(); renderCards(); hideTooltip(); Sound.play('ui');
+    S.tab = tab.dataset.tab; renderTabs(); renderCards(); hideTooltip(); hideCardHint(); Sound.play('ui');
     // 触屏：点页签只负责展开，永不自动收起（收起只能靠【收起】按钮或点战场）
     if (TOUCH_UI) {
       if (performance.now() - (S.startedAt || 0) < 350) return;   // 开局幽灵 click
@@ -7858,6 +7896,7 @@ function bindUI() {
   // 点战场 = 收起面板，但这一下照常生效（选兵 / 下达移动指令）
   canvas.addEventListener('touchstart', e => {
     if (!TOUCH_UI) return;
+    hideCardHint();
     if (S.placing || S.superAim || S.miniAim || S.forceAim) return;
     if (drawerIsOpen() || minimapIsOpen()) collapseTouchPanels();
   }, { capture: true, passive: true });
@@ -8029,7 +8068,11 @@ function onTouchEnd(e) {
   if (hit && hit.type === 'unit' && hit.ref.team === PLAYER) { selectAt(sx, sy, false); return; }
   if (hit && hit.type === 'building' && hit.ref.team === PLAYER) { selectAt(sx, sy, false); return; }
   if (hit && (hit.type === 'gold' || (hit.ref && hit.ref.team !== PLAYER))) { commandAt(sx, sy); return; }
-  if (S.selected.length) { commandAt(sx, sy); return; }
+  if (S.selected.length) {
+    commandAt(sx, sy);          // 空地 = 攻击移动指令
+    clearSelection();           // 随后立刻收起选中信息，把画面还给战场
+    return;
+  }
   clearSelection();
 }
 function onPointerDown(e) {
