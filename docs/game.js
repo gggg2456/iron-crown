@@ -2173,6 +2173,8 @@ function resetWorld() {
   S.enemyChest = 600;
   S.tech = {}; S.superCd = 0; S.superKey = null; S.superAim = false; S.forceAim = false; S.aiPrimary = null; S.radar = false; S.helpMark = null;
   S.stats = { kills: 0, losses: 0, gathered: 0 };
+  S.mvp = { kills: 0, dmgB: 0, gold: 0 };
+  S.lastKiller = null;
   const L = currentLevel();
   S.faction = (S.run === 'skirmish' && S.skirmish && FACTIONS[S.skirmish.faction]) ? S.skirmish.faction : 'rose';
   // A skirmish keeps the roster the player configured; campaign always uses the default.
@@ -7890,9 +7892,7 @@ function showEndScreen(win) {
   }
   if (win) {
     $('#end-lore').innerHTML = `${L.rewardName ? `新军备已解锁：<b style="color:#f0d09a">${L.rewardName}</b><br>` : ''}${hasNext ? `下一章：${next.name} · 敌军特质：${next.trait}` : (S.run === 'campaign' ? '黑鸦之王已经倒下，铁与王冠重归赤蔷薇。' : '黑鸦主堡已被踏平，战场归你所有。')}`;
-    S.mvp = { kills: 0, dmgB: 0, gold: 0 };
-  S.lastKiller = null;
-  if (S.run === 'campaign') {
+    if (S.run === 'campaign') {
       const st = STORY[S.campaignLevel];
       if (st && st.outro) $('#end-lore').innerHTML += `<br><br><span class="end-outro">${st.outro}</span>`;
       if (!hasNext) $('#end-lore').innerHTML += `<br><br><b class="end-finale">${FINALE}</b>`;
@@ -9423,6 +9423,7 @@ window.IronCrown = {
     battle: () => Music.battle(), peace: () => Music.peace(), menu: () => Music.menu(),
     intensity: (k) => Music.setIntensity(k)
   },
+  hitTarget: (t, amount, src) => damage(t, amount, src),
   tutDebug: () => { const st = tutSteps()[S.tutStep]; let done = null, err = null;
     try { done = tutStepDone(st); } catch (e) { err = String(e); }
     return { step: S.tutStep, id: st && st.id, kills: S.tutKills || 0,
