@@ -1259,3 +1259,58 @@ body.touch-ui #sidebar.drawer-open #command-grid {
   max-height: 26vh;
   background: transparent;
 }
+
+
+/* ===== v2.3.3 抽屉手势隔离 / 选中条层级 / 折叠成球 ===== */
+body.touch-ui #sidebar { pointer-events: auto; }              /* 面板之间的缝隙不再漏给画布 */
+body.touch-ui .command-panel,
+body.touch-ui .selection-panel,
+body.touch-ui #command-tabs,
+body.touch-ui #command-grid { pointer-events: auto; }
+/* 抽屉内滑动只滚卡片，不链式传给页面 */
+body.touch-ui #command-grid {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 层级（自上而下）：选中条 52 → 页签行 35 → 卡片网格 */
+body.touch-ui .selection-panel { order: 1; }
+body.touch-ui .command-panel { order: 2; }
+
+/* 页签行右侧的【隐藏】按钮 */
+body.touch-ui .command-tabs { grid-template-columns: repeat(5, 1fr) 44px 44px; }
+body.touch-ui .drawer-fold {
+  align-self: center; margin: 0 2px;
+  height: 30px; padding: 0;
+  border: 1px solid rgba(213, 179, 110, .28); border-radius: 4px;
+  background: rgba(0, 0, 0, .3); color: #b8a179;
+  font-family: var(--font-display); font-size: 11px; letter-spacing: .06em;
+  pointer-events: auto;
+}
+body.touch-ui .drawer-fold:active { transform: translateY(1px); color: #ffe6b2; }
+
+/* 整条指令栏折叠 */
+body.touch-ui #sidebar.tabs-folded {
+  transform: translateY(calc(100% + 14px));
+  pointer-events: none;
+}
+body.touch-ui #sidebar { transition: transform .22s ease; }
+
+/* 悬浮小圆球 */
+.drawer-ball { display: none; }
+body.touch-ui .drawer-ball:not([hidden]) {
+  display: flex; align-items: center; justify-content: center;
+  position: fixed; right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: 46px; height: 46px; border-radius: 50%;
+  z-index: 44; padding: 0;
+  border: 1px solid rgba(213, 179, 110, .5);
+  background: rgba(12, 16, 12, .62);
+  color: #e0c48c;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .55);
+  pointer-events: auto;
+  backdrop-filter: none;
+}
+body.touch-ui .drawer-ball svg { width: 20px; height: 20px; }
+body.touch-ui .drawer-ball:active { transform: scale(.94); }

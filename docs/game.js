@@ -6776,6 +6776,20 @@ function setMiniMap(open) {
 }
 function collapseTouchPanels() { setDrawer(false); setMiniMap(false); hideCardHint(); }
 
+/* 整条指令栏收起成一颗小悬浮球：把视野完全让出来 */
+function tabsFolded() { return document.body.classList.contains('tabs-collapsed'); }
+function setTabsFolded(fold, save = true) {
+  const on = !!fold;
+  document.body.classList.toggle('tabs-collapsed', on);
+  const sb = drawerEl();
+  if (sb) sb.classList.toggle('tabs-folded', on);
+  const ball = document.getElementById('drawer-ball');
+  if (ball) ball.hidden = !on;
+  if (on) { setDrawer(false); setMiniMap(false); hideCardHint(); }
+  if (save) { try { localStorage.setItem('ic.tabsFolded', on ? '1' : '0'); } catch (_) {} }
+  Sound.play('ui');
+}
+
 /* 基地车选中时，底部弹出一个显眼的「展开基地」大按钮 */
 function selectedBaseVehicle() {
   return (S.selected || []).find(u => u && u.type === 'baseVehicle' && u.hp > 0 && !u.garrisoned) || null;
@@ -7177,7 +7191,18 @@ function renderQueue() {
   }
   els.queue.innerHTML = rows.length ? rows.join('') : `<div class="queue-line"><span class="queue-label">产线空闲</span></div>`;
 }
-if (TOUCH_UI) document.body.classList.add('touch-ui');
+if (TOUCH_UI) {
+  document.body.classList.add('touch-ui');
+  try {
+    if (localStorage.getItem('ic.tabsFolded') === '1') {
+      document.body.classList.add('tabs-collapsed');
+      const _sb = document.getElementById('sidebar');
+      if (_sb) _sb.classList.add('tabs-folded');
+      const _ball = document.getElementById('drawer-ball');
+      if (_ball) _ball.hidden = false;
+    }
+  } catch (_) {}
+}
 function updateHud(force = false) {
   const helpBtn = document.getElementById('btn-help');
   if (helpBtn) helpBtn.hidden = !S.aiAlly;
@@ -7901,8 +7926,10 @@ function bindUI() {
     if (drawerIsOpen() || minimapIsOpen()) collapseTouchPanels();
   }, { capture: true, passive: true });
 
-  // 抽屉自己的【收起】按钮
+  // 抽屉自己的【收起】【隐藏】按钮 + 悬浮球
   bindPress($('#drawer-close'), () => { setDrawer(false); Sound.play('ui'); });
+  bindPress($('#drawer-fold'), () => setTabsFolded(true));
+  bindPress($('#drawer-ball'), () => setTabsFolded(false));
   const mpEl = minimapEl();
   if (mpEl) mpEl.addEventListener('pointerdown', e => {
     if (!TOUCH_UI) return;
@@ -7968,6 +7995,8 @@ function onTouchStart(e) {
   if (S.placing || S.superAim || S.miniAim || S.forceAim) return;
   if (drawerIsOpen() || minimapIsOpen()) return;
   const cr = canvas.getBoundingClientRect();
+  // 只认「真的落在画布上」的起手：抽屉/小地图上的长按绝不能被当成框选
+  if (document.elementFromPoint(t.clientX, t.clientY) !== canvas) return;
   const lx = t.clientX - cr.left, ly = t.clientY - cr.top;
   const hit = pickAt(lx, ly);
   // 只有按在空地上才可能是框选；按到单位/建筑/金矿保持点选手感

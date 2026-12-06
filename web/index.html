@@ -207,6 +207,7 @@
           <button class="tab" data-tab="siege"><span>车厂</span><em>4</em></button>
           <button class="tab" data-tab="tech"><span>科技</span><em>B</em></button>
           <button id="drawer-close" class="drawer-close" type="button" aria-label="收起指令面板">收起</button>
+          <button id="drawer-fold" class="drawer-fold" type="button" aria-label="隐藏整条指令栏">隐藏</button>
         </div>
         <div id="command-grid" class="command-grid"></div>
         <div id="command-queue" class="command-queue"></div>
@@ -224,6 +225,10 @@
     </aside>
 
     <div id="tutorial-panel" class="tutorial-panel" hidden></div>
+
+    <button id="drawer-ball" class="drawer-ball" type="button" aria-label="展开指令面板" hidden>
+      <svg><use href="#i-sword"></use></svg>
+    </button>
 
     <button id="deploy-fab" class="deploy-fab" type="button" hidden>
       <svg><use href="#i-crest"></use></svg><span>展 开 基 地</span>

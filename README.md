@@ -9,6 +9,37 @@
 
 ---
 
+## v2.3.3 抽屉手势隔离 / 选中条层级 / 页签折叠成球
+
+### 实测层级（390×844）
+
+| 状态 | 顺序（自上而下） | 选中条位置 |
+| --- | --- | --- |
+| 抽屉收起 | 选中条(52) → 页签行(35) | 页签**上方** |
+| 抽屉展开 | 选中条(52) → 页签行(35) → 卡片网格(≤26vh) | 页签**上方**，与抽屉不重叠 |
+
+实现：触屏下 `body.touch-ui .selection-panel{order:1}`、`.command-panel{order:2}`，仅触屏生效。
+
+### 手势隔离
+
+| 手势 | 行为 |
+| --- | --- |
+| 抽屉内纵向滑动 | 只滚 `#command-grid`（`touch-action:pan-y` + `overscroll-behavior:contain`），抽屉不收起、镜头不动 |
+| 卡片上长按 ≥0.3s | **不触发框选**：`onTouchStart` 增加 `elementFromPoint !== canvas` 直接返回 |
+| 面板接缝处点击 | `#sidebar{pointer-events:auto}`，缝隙不再漏给画布 |
+
+### 页签折叠
+
+- 页签行右侧【隐藏】→ `body.tabs-collapsed`：`#sidebar` 移出视口，右下角出现 46px 半透明球
+- 点球恢复；状态写入 `localStorage['ic.tabsFolded']`，下次开局保持
+- 折叠态中央战场（x 6–94%，y 14–70%）16px 采样零遮挡
+
+### 验收（CDP 真实触摸）
+
+`gate_drawer_gesture.py` **PASS**：滑动后抽屉仍开且 `cam` 位移 <2px；卡片长按无 `drag.touch`、抽屉仍开、选中不变；接缝点击不收起；`sel.bottom ≤ tabs.top`；折叠后侧栏移出、球可点且 alpha<0.9；折叠态中央 0 遮挡；点球恢复后页签可点。
+
+回归：`gate_info_layer`、`gate_touch_box`、`gate_mobile_final`、经典 300s 基线（零漂移）全部 PASS。
+
 ## v2.3.2 移动端信息层重构（视野优先）
 
 | 问题 | 根因 | 修复 |
