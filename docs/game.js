@@ -615,7 +615,7 @@ const VISION_B = {
 const BASE_UNLOCKED = ['house', 'barracks', 'workshop', 'market', 'cathedral', 'tower', 'wall', 'fountain', 'peasant', 'spearman', 'swordsman', 'crossbowman', 'archer', 'knight', 'hero', 'ram', 'catapult', 'scorpion', 'baseVehicle', 'mill', 'forge', 'sunAltar', 'stormSpire', 'plagueWell', 'watchtower', 'drumTower', 'dog', 'lancer', 'javelineer', 'fanatic', 'spy'];
 const LEVELS = [
   {
-    name: '边境劫掠', trait: '掠夺成性',
+    name: '边境的余烬', trait: '掠夺成性',
     desc: '黑鸦掠夺者成群结队，但甲胄单薄。第一波攻势来得稍晚。',
     firstAdd: 15, everyAdd: 15, extra: 0, trainMul: 1.15,
     mods: { hp: 1, dmg: 1, speed: 1 }, reward: 'halberdier', rewardName: '长戟兵', map: 'border'
@@ -648,56 +648,56 @@ const LEVELS = [
 /* ------------- main storyline ------------- */
 const STORY = [
   {
-    from: '边境哨所 · 幸存者阿尔文',
-    signal: '信号 · 断续',
+    from: '溃军残部 · 传令兵',
+    signal: '信号 · 断续 · 背景有火声',
     intro: [
-      '……还能听见吗，指挥官？我是边境哨所的阿尔文，河北岸只剩下我们七个。',
-      '黑鸦的掠夺队昨夜过了界河。他们没有旗，只有火把——谷仓烧了，牲畜赶走了，能搬的一件没留。',
-      '我把还能站起来的弟兄聚在这里。他们抢来的东西全堆在北面高地，堆得像座小山。您说一句话，我们就打回去。'
+      '火光吞噬了王城，昔日的盟友黑鸦撕毁了盟约。',
+      '听着，指挥官——王座已经陨落，我们只剩这一支残军。',
+      '在这片焦土扎营，收拢溃军。让这片土地，成为黑鸦的第一座坟墓！'
     ],
-    objective: '摧毁掠夺者营地的主堡，夺回被抢走的粮食与金矿。',
-    outro: '掠夺者的营地在夜里烧成了第二个太阳。你从灰烬里捡回半袋麦种，分给还愿意留下的人。'
+    objective: '救下被追杀的农民，展开基地车，守住营地并摧毁黑鸦前哨。',
+    outro: '火还没熄。你把战旗插在焦土上，旗面还在冒烟——但它是立着的。'
   },
   {
     from: '军械官 · 玛尔达',
-    signal: '信号 · 稳定',
+    signal: '信号 · 稳定 · 铁器碰撞声',
     intro: [
-      '指挥官，坏消息：黑鸦把铁卫压上来了。三层重甲，走路像铁匠铺的风箱——慢，可刀砍上去只留一道白痕。',
-      '好消息是，旧军械库里还埋着一批长戟。我亲手打的，二十年没生锈。',
-      '给我半天时间把长戟发下去。他们要是再来，就让他们尝尝什么叫「够长」。'
+      '敌人的铁浮屠像一堵黑色的铁墙压了过来。',
+      '我们的刀剑卷刃了，尸体堆积如山。',
+      '去向神明祈祷吧，指挥官。建造大教堂，召唤战地祭司——唯有圣光能烧穿他们的重甲！'
     ],
     objective: '击溃黑鸦铁卫，摧毁他们的前沿要塞。',
     outro: '重甲倒下时，声音像一座小塔塌了。你的长戟兵把断戟插在路口，作为给下一个路过的黑鸦人的告示。'
   },
   {
     from: '斥候队长 · 凯',
-    signal: '信号 · 移动中',
+    signal: '信号 · 移动中 · 喘息',
     intro: [
-      '他们不列阵了。骑兵拆成小队，从沼泽、从林线、从我背后冒出来，咬一口就跑。',
-      '我追了他们一整夜，只找到马蹄印和烧了一半的粮车——他们比消息跑得还快。',
-      '那就让消息跑得更快：修瞭望塔，把视野铺开。下一次他们再来，迎接他们的不该是空营地。'
+      '狡猾的乌鸦切断了我们的补给线。',
+      '他们在夜里突袭，像疯狗一样撕咬我们。',
+      '放弃外围阵地，退守高地！用弓弩和高地优势，把这些杂碎射成筛子！'
     ],
-    objective: '在沼泽地带挡住黑鸦的连续奔袭，反攻并摧毁他们的主堡。',
+    objective: '在高地挡住黑鸦的连续奔袭，反攻并摧毁他们的主堡。',
     outro: '沼泽吞掉了太多马蹄。最后一批奔袭者没有再回来，他们的马在泥里站了一夜，第二天被你的农民牵了回来。'
   },
   {
     from: '大教堂祭司 · 赛琳娜',
-    signal: '信号 · 混杂噪音',
+    signal: '信号 · 混杂噪音 · 咳嗽',
     intro: [
-      '指挥官，请离城墙远一点。他们扔进来的不是石头——是裹着腐肉的陶罐。',
-      '砸开的地方，三天之内没人敢靠近。井水已经开始发苦。',
-      '火与石灰能压住疫气，但得先把那些投石车拆掉。我把祭坛的火留给你，别让它灭。'
+      '死人的尸体被他们用投石机抛进军营。',
+      '营地里到处都是瘟疫的哀嚎。',
+      '戴上你的面罩，指挥官。竖起弩炮，把天上的石头砸下来——让他们血债血偿！'
     ],
     objective: '摧毁黑鸦的攻城队与主堡，保住营地不被瘟疫拖垮。',
     outro: '石灰撒过的地方，第二年春天长出了很密的草。祭司说那是死者的谢意，也说那是活人的。'
   },
   {
     from: '全军 · 阵前',
-    signal: '信号 · 极强',
+    signal: '信号 · 极强 · 万人屏息',
     intro: [
-      '王座厅的门是开着的。黑鸦之王坐在那里，盔甲上还沾着边境的火灰——他从一开始就没打算退。',
-      '你身后是五场战役剩下的所有人。风把他们的旗吹得笔直。',
-      '他们没有喊口号，只是把盾牌往前挪了半步。指挥官，这是最后一战了。'
+      '前面就是黑鸦的王座了。那个暴君就在那里，看着我们。',
+      '点燃天火祭坛吧！让所有的仇恨化作怒火。',
+      '全军出击——为了铁与王冠，今天，不是他死，就是我们亡！'
     ],
     objective: '攻入王座厅，击溃黑鸦之王，夺回铁与王冠。',
     outro: '铁冠从台阶上滚下来，停在你脚边。你没有立刻捡起来——你先把它擦干净了。'
@@ -1266,59 +1266,56 @@ function updateCampaignUI() {
 /* 战役第一章专用引导：从「基地车」开始，最后并入战役自己的胜利结算 */
 const TUT_STEPS_CH1 = [
   {
+    id: 'rescue',
+    text: '保护平民！消灭那 2 名黑鸦掠夺者。',
+    tip: '选中长矛兵，右键点掠夺者；农民死光也算过关（会自动跳过）',
+    check: () => (S.tutKills || 0) >= 2 || tutRaidersLeft() === 0,
+    assist: () => Speech.say('保护平民！', { urgent: true })
+  },
+  {
     id: 'deploy',
-    text: '选中基地车，点「部署为基地」展开主堡。',
-    tip: '没有主堡就造不了东西：先把它开出来',
-    need: ['buildDone'],
-    check: () => playerHasBuilding('keep')
-  },
-  {
-    id: 'peasants',
-    text: '主堡出兵种页训练 2 名农民。',
-    tip: '农民是唯一的收入来源，也是所有建筑的工人',
-    need: ['unitTrained'],
-    check: () => tutPeasantCount() >= 2
-  },
-  {
-    id: 'gather',
-    text: '选中农民，右键点一下金矿，他会自动往返采矿。',
-    tip: '打仗需要钱：一个农民一分钟约 150 金',
-    need: ['gather'],
-    check: () => !!S.tutSeen.gather
-      || S.units.some(u => u.team === PLAYER && u.type === 'peasant' && u.order && u.order.type === 'gather')
-  },
-  {
-    id: 'house',
-    text: '点【建造】造一座农舍，提高人口上限。',
-    tip: '农舍 +6 人口，人口满了就造不了兵',
-    need: ['buildDone'],
-    check: () => playerHasBuilding('house')
+    text: '这里已经暴露，展开基地车，建立防线。',
+    tip: '选中基地车 → 点屏幕下方【展开基地】',
+    check: () => playerHasBuilding('keep'),
+    assist: () => Speech.say('这里已经暴露，展开基地车，建立防线。', { urgent: true })
   },
   {
     id: 'army',
-    text: '造一座兵营，训练 2 名长矛兵守家。',
-    tip: '长矛兵克制骑兵，是前期主力',
-    need: ['unitTrained'],
+    text: '建一座兵营，训练 2 名长矛兵。',
+    tip: '农民已在采矿；兵营要靠主堡旁的空地',
     check: () => playerHasBuilding('barracks') && tutArmy().length >= 2,
     assist: () => { if (S.gold < 300) S.gold = 300; }
   },
   {
-    id: 'defend',
-    text: '黑鸦的侦察队来了，消灭他们。',
-    tip: '选中部队按 Q 攻击移动，右键点敌人也行',
-    need: ['kill'],
-    check: () => (S.tutKills || 0) >= 2,
-    assist: tutSpawnProbes
+    id: 'repel',
+    text: '黑鸦的反扑来了，把他们全部打倒。',
+    tip: '按 Q 攻击移动，或用右键点敌人',
+    check: () => (S.tutKills || 0) >= 2 + 3,
+    assist: tutSpawnChapterWave
   },
   {
-    id: 'push',
-    text: '推平黑鸦主堡，拿下第一章。',
-    tip: '全军压上，把他们的基地拆掉',
-    need: ['kill'],
-    // 战役开局敌人只有基地车：必须等它建起主堡再拆掉，否则这一步会瞬间误判通过
-    check: () => !enemyHasBase() || (S.mode === 'ended' && S.lastWin === true)
+    id: 'super',
+    text: '建起祭坛，释放一次天火，让他们记住这一天。',
+    tip: '科技页建超武建筑，落成后点右下角图标释放',
+    check: () => !!S.tutSeen.superCast,
+    assist: tutPrepHeroAndSuper
   }
-];
+];function tutRaidersLeft() {
+  return S.units.filter(u => u.team === ENEMY && u.tutRaider && u.hp > 0 && !u.dead).length;
+}
+function tutSpawnChapterWave() {
+  const spot = tutNearBase(7.5, -3.5);
+  for (let i = 0; i < 3; i++) {
+    const u = addUnit(i === 0 ? 'swordsman' : 'spearman', ENEMY,
+      clamp(spot.x + i * 1.5, 1, MAP - 2), clamp(spot.y + i * 1.1, 1, MAP - 2));
+    u.hp = u.maxHp * .5;
+    u.tutProbe = true;
+    const keep = S.buildings.find(b => b.team === PLAYER && b.type === 'keep');
+    if (keep) u.order = { type: 'attackMove', x: keep.x, y: keep.y };
+  }
+  Speech.say('他们又来了——顶住！', { urgent: true });
+  toast('黑鸦反扑：3 名敌兵正在逼近', 'warn', 'sword');
+}
 function tutPeasantCount() {
   return S.units.filter(u => u.team === PLAYER && u.type === 'peasant' && u.hp > 0).length
     + (S.prod.keep.cur && S.prod.keep.cur.type === 'peasant' ? 1 : 0)
@@ -1590,13 +1587,212 @@ function roundRect(g, x, y, w, h, r) {
 }
 
 /* ------------- audio ------------- */
+/* ===== 战地播报（TTS）：分句给不同语速/音高，制造情绪起伏 ===== */
+const Speech = {
+  on: (() => { try { return localStorage.getItem('ic.tts') !== '0'; } catch (_) { return true; } })(),
+  supported: (typeof window !== 'undefined') && 'speechSynthesis' in window,
+  voice: null,
+  pick() {
+    if (!this.supported) return null;
+    try {
+      const vs = window.speechSynthesis.getVoices() || [];
+      const zh = vs.filter(v => /zh|Chinese|中文|国/i.test(v.lang + ' ' + v.name));
+      // 优先男声（战场指挥感），退回第一个中文声
+      this.voice = zh.find(v => /male|男|Yun|Kai|Liang/i.test(v.name)) || zh[0] || null;
+    } catch (_) { this.voice = null; }
+    return this.voice;
+  },
+  cancel() { if (this.supported) { try { window.speechSynthesis.cancel(); } catch (_) {} } },
+  /* text: 字符串；opts.urgent = 命令句（更快更高） */
+  say(text, opts = {}) {
+    if (!this.on || !this.supported || !text) return false;
+    if (!this.voice) this.pick();
+    // 按标点切句：让每句有自己的语气
+    const parts = String(text).split(/(?<=[。！？!?；;])/).map(x => x.trim()).filter(Boolean);
+    const list = parts.length ? parts : [String(text)];
+    try {
+      list.forEach((line, i) => {
+        const u = new SpeechSynthesisUtterance(line);
+        const bang = /[！!]/.test(line);
+        const urgent = opts.urgent || bang;
+        u.lang = 'zh-CN';
+        u.rate = urgent ? 1.08 : .9;          // 命令句快，叙述句慢
+        u.pitch = urgent ? 1.02 : .86;        // 命令句提亮，绝望句压低
+        u.volume = 1;
+        if (this.voice) u.voice = this.voice;
+        if (i) u.text = '…' + line;            // 句间留一点停顿感
+        window.speechSynthesis.speak(u);
+      });
+      return true;
+    } catch (_) { return false; }
+  }
+};
+
+/* ===== 程序化 BGM：简报低音号角 / 战斗战鼓（零素材、可随时停） ===== */
+/* ===== 动态音乐系统（纯 WebAudio 合成，零外部文件）=====
+   三条轨道：menu（史诗压迫）/ peace（凯尔特拨弦 + 管风琴）/ battle（军鼓 + 铜管）
+   切换一律 1.2-1.8s 淡入淡出；阵营决定音色与和声（赤蔷薇亮、青杉圣咏、黑鸦三全音）。 */
+const Music = {
+  mode: null,
+  cur: null,
+  faction: 'rose',
+  vol: (() => { try { const v = parseFloat(localStorage.getItem('ic.bgmVol')); return isNaN(v) ? .5 : v; } catch (_) { return .5; } })(),
+  ac() { return Sound.ac; },
+  setVolume(v) {
+    this.vol = clamp(v, 0, 1);
+    try { localStorage.setItem('ic.bgmVol', String(this.vol)); } catch (_) {}
+    if (this.cur) this.cur.vol = this.vol;
+  },
+  /* 一条音轨的总线：音量 + 短延迟做空间感 */
+  makeBus() {
+    const ac = this.ac();
+    const bus = ac.createGain();
+    bus.gain.value = 0;
+    const dry = ac.createGain(); dry.gain.value = .82;
+    const d = ac.createDelay(.6); d.delayTime.value = .27;
+    const fb = ac.createGain(); fb.gain.value = .2;
+    const wet = ac.createGain(); wet.gain.value = .22;
+    bus.connect(dry); dry.connect(ac.destination);
+    bus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(ac.destination);
+    return bus;
+  },
+  note(bus, f, t, dur, opts = {}) {
+    const ac = this.ac(); if (!ac) return null;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = opts.type || 'triangle';
+    o.frequency.setValueAtTime(f, t);
+    const fl = ac.createBiquadFilter();
+    fl.type = 'lowpass';
+    fl.frequency.setValueAtTime(opts.cutoff || 1800, t);
+    if (opts.drop) fl.frequency.exponentialRampToValueAtTime(opts.cutoff * .45, t + dur);
+    const v = opts.gain === undefined ? .12 : opts.gain;
+    const atk = opts.attack === undefined ? .012 : opts.attack;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + atk);
+    g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    o.connect(fl); fl.connect(g); g.connect(bus);
+    o.start(t); o.stop(t + dur + .05);
+    return o;
+  },
+  noiseHit(bus, t, v, freq, dur) {
+    const ac = this.ac(); if (!ac) return;
+    const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq;
+    const g = ac.createGain(); g.gain.value = v;
+    src.connect(f); f.connect(g); g.connect(bus); src.start(t);
+  },
+  stop(fade = 1.4) {
+    const c = this.cur, ac = this.ac();
+    this.cur = null; this.mode = null;
+    if (!c || !ac) return;
+    try {
+      c.bus.gain.cancelScheduledValues(ac.currentTime);
+      c.bus.gain.setValueAtTime(c.bus.gain.value, ac.currentTime);
+      c.bus.gain.linearRampToValueAtTime(0, ac.currentTime + fade);
+    } catch (_) {}
+    clearInterval(c.timer);
+    setTimeout(() => { try { c.bus.disconnect(); } catch (_) {} }, fade * 1000 + 120);
+  },
+  start(kind) {
+    const ac = this.ac();
+    if (!ac) return null;
+    if (this.mode === kind && this.cur) return this.cur;
+    this.stop(1.4);
+    const bus = this.makeBus();
+    const st = { kind, bus, timer: null, vol: this.vol };
+    this.cur = st; this.mode = kind;
+    bus.gain.setValueAtTime(0, ac.currentTime);
+    bus.gain.linearRampToValueAtTime(this.vol * .055, ac.currentTime + 1.6);
+    const f = this.faction;
+    // 阵营音色
+    const bright = f === 'rose' ? 1.25 : 1;
+    const ominous = f === 'raven';
+    const organish = f === 'pine';
+
+    if (kind === 'menu') {
+      // 主菜单：小调和弦 + 低音管风琴 + 心跳鼓
+      const prog = [[146.83, 174.61, 220], [116.54, 146.83, 174.61], [130.81, 164.81, 196], [110, 130.81, 164.81]];
+      let k = 0;
+      const tick = () => {
+        const t = ac.currentTime + .05;
+        const ch = prog[k++ % prog.length];
+        for (const f0 of ch) {
+          this.note(bus, f0, t, 2.2, { type: organish ? 'sine' : 'sawtooth', gain: .1 * bright, attack: .5, cutoff: 900 });
+          if (ominous) this.note(bus, f0 * 1.4142, t, 2.0, { type: 'sine', gain: .05, attack: .6, cutoff: 700 });
+        }
+        this.note(bus, 55, t, 2.4, { type: 'sine', gain: .09, attack: .4, cutoff: 300 });
+        this.noiseHit(bus, t, .05, 300, .12);
+      };
+      tick();
+      st.timer = setInterval(tick, 2100);
+    } else if (kind === 'peace') {
+      // 和平：凯尔特拨弦（竖琴/鲁特琴）+ 大提琴长音
+      const scale = [293.66, 329.63, 392.0, 440.0, 493.88, 587.33];
+      const drone = [73.42, 110];
+      let k = 0;
+      const tick = () => {
+        const t = ac.currentTime + .03;
+        // 每拍两下拨弦
+        for (let b = 0; b < 2; b++) {
+          const f0 = scale[(k * 2 + b * 3) % scale.length];
+          this.note(bus, f0, t + b * .34, .5, { type: 'triangle', gain: .075, attack: .008, cutoff: 3200, drop: true });
+        }
+        k++;
+        if (k % 4 === 0) {
+          for (const f0 of drone) this.note(bus, f0, t, 2.6, { type: organish ? 'sine' : 'sawtooth', gain: .06, attack: .8, cutoff: 420 });
+        }
+        if (ominous && k % 8 === 0) this.note(bus, 103.83, t, 2.2, { type: 'sine', gain: .05, attack: .7, cutoff: 500 }); // 三全音阴影
+      };
+      tick();
+      st.timer = setInterval(tick, 700);
+    } else {
+      // 交战：军鼓 + 铜管固定音型 + 定音鼓
+      const scale = [146.83, 174.61, 220.0, 293.66, 349.23];
+      let n = 0;
+      const tick = () => {
+        const t = ac.currentTime + .02;
+        const I = Music.intensity || .5;
+        const step = n++ % 16;
+        if (step === 0 || step === 8) this.noiseHit(bus, t, .11, 900, .16);         // 定音鼓感
+        if (step % 2 === 0) this.noiseHit(bus, t, .05 + I * .04, 2200, .09);        // 军鼓
+        if (step % 2 === 0) {
+          const f0 = scale[(step / 2) % scale.length] * (organish ? 1 : 1) * (ominous ? .5 : 1);
+          this.note(bus, f0, t, .16, { type: organish ? 'sine' : 'sawtooth', gain: (.085 + I * .05) * bright, attack: .01, cutoff: 2400 });
+          if (ominous) this.note(bus, f0 * 1.4142, t, .14, { type: 'sine', gain: .04, attack: .01, cutoff: 1600 });
+        }
+        if (I > .7 && step % 4 === 2) this.noiseHit(bus, t, .06, 1600, .07);
+      };
+      tick();
+      st.timer = setInterval(tick, 150);
+    }
+    return st;
+  },
+  setIntensity(k) { this.intensity = clamp(k, 0, 1); },
+  /* —— 兼容旧调用点 —— */
+  menu() { return this.start('menu'); },
+  peace() { return this.start('peace'); },
+  battle() { return this.start('battle'); },
+  horn() { return this.start('menu'); },
+  epic(k) { this.setIntensity(k === undefined ? .6 : k); return this.start('battle'); },
+  drums(k) { this.setIntensity(k === undefined ? .5 : k); return this.start('battle'); },
+  organ() { return this.start('peace'); },
+  pause() { if (this.mode) { this.saved = this.mode; this.stop(.5); } },
+  resume() { if (this.saved) { const m = this.saved; this.saved = null; this.start(m); } }
+};
+
 const Sound = {
+  volume: (() => { try { const v = parseFloat(localStorage.getItem('ic.sfxVol')); return isNaN(v) ? .7 : v; } catch (_) { return .7; } })(),
   ac: null, master: null, enabled: true, droneGain: null, last: {},
   init() {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
     try {
       this.ac = new (window.AudioContext || window.webkitAudioContext)();
       this.master = this.ac.createGain();
+      try { this.master.gain.value = this.volume; } catch (_) {}
       this.master.gain.value = this.enabled ? .45 : 0;
       this.master.connect(this.ac.destination);
       const drone = this.ac.createGain(); drone.gain.value = .022; drone.connect(this.master);
@@ -1608,6 +1804,11 @@ const Sound = {
       });
       this.droneGain = drone;
     } catch (e) { this.ac = null; }
+  },
+  setVolume(v) {
+    this.volume = clamp(v, 0, 1);
+    try { localStorage.setItem('ic.sfxVol', String(this.volume)); } catch (_) {}
+    if (this.master) this.master.gain.value = this.volume;
   },
   tone(f, d = .18, type = 'sine', v = .12, slide = 0, delay = 0) {
     if (!this.ac || !this.enabled) return;
@@ -1633,13 +1834,23 @@ const Sound = {
   },
   play(name) {
     if (!this.enabled) return;
-    // Combat sounds are ambient feedback, not per-unit events: keep them sparse.
     const now = performance.now();
-    const gap = { sword: .42, bow: .34, hit: .65 }[name] || 0;
-    if (gap && now - (this.last[name] || 0) < gap) return;
-    if (gap) this.last[name] = now;
+    // 硬节流：同名音效 50ms 内只响一次
+    if (now - (this.last[name] || 0) < 50) return;
+    this.last[name] = now;
     switch (name) {
       case 'ui': this.tone(520, .05, 'sine', .035); break;
+      case 'metal': this.tone(1860, .07, 'square', .028, -260); this.tone(2480, .05, 'triangle', .02, -400, .012); this.noise(.05, .05, 4200); break;
+      case 'flesh': this.tone(150, .1, 'sine', .07, -60); this.noise(.07, .05, 700); break;
+      case 'bow': this.noise(.09, .06, 2600); this.tone(760, .06, 'sine', .02, -420); break;
+      case 'crossbow': this.tone(1200, .03, 'square', .03, -300); this.noise(.05, .05, 3200, .01); break;
+      case 'death': this.tone(320, .16, 'sawtooth', .05, -180); this.noise(.12, .04, 1500, .05); break;
+      case 'crack': this.noise(.08, .05, 1100); this.tone(240, .06, 'square', .02, -60); break;
+      case 'collapse': this.tone(70, .55, 'sine', .11, -34); this.noise(.5, .09, 900); this.noise(.3, .05, 2400, .12); break;
+      case 'slam': this.tone(52, .3, 'sine', .13, -18); this.noise(.18, .08, 420); break;
+      case 'coin': this.tone(1580, .05, 'triangle', .035); this.tone(2120, .07, 'triangle', .028, 0, .045); break;
+      case 'built': this.tone(392, .12, 'triangle', .05); this.tone(523, .16, 'triangle', .05, 0, .1); this.tone(659, .22, 'triangle', .045, 0, .2); break;
+      case 'report': this.tone(1320, .04, 'square', .025); this.tone(1760, .06, 'square', .022, 0, .04); break;
       case 'radioOpen':
         this.noise(.22, .05, 2600);
         this.tone(880, .09, 'sine', .05);
@@ -2143,7 +2354,8 @@ function resetWorld() {
   if (S.run === 'skirmish') {
     spawnSkirmishStart();
   } else {
-    addUnit('baseVehicle', PLAYER, 9.65, 36.35);
+    if (S.campaignLevel === 0 && S.run === 'campaign') setupChapterOneOpening();
+    else addUnit('baseVehicle', PLAYER, 9.65, 36.35);
     addUnit('baseVehicle', ENEMY, eb.x + 2.55, eb.y + 5.8);
     if (S.aiSecond && S.secondSite) {
       const u = addUnit('baseVehicle', ENEMY, S.secondSite.x + 2.55, S.secondSite.y + 5.8);
@@ -2153,6 +2365,60 @@ function resetWorld() {
 
   paintMap();
   updateHud(true);
+}
+/* ===== 第一章开局：绝地反击 =====
+   没有主堡、没有满血部队：只有 3 名残血长矛兵、一辆冒烟的基地车，
+   和两个正在被黑鸦掠夺者追杀的农民。 */
+function setupChapterOneOpening() {
+  const cx = 9.65, cy = 36.35;
+  // 残血基地车
+  const bv = addUnit('baseVehicle', PLAYER, cx, cy);
+  bv.hp = bv.maxHp * .4;
+  // 3 名残血长矛兵
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.1;
+    const u = addUnit('spearman', PLAYER, cx + 1.6 + Math.cos(a) * 1.2, cy + 1.4 + Math.sin(a) * 1.2);
+    u.hp = u.maxHp * .3;
+  }
+  // 2 名农民正在被追杀
+  const peas = [];
+  for (let i = 0; i < 2; i++) {
+    const p = addUnit('peasant', PLAYER, cx + 5.2 + i * .9, cy + 3.4 + i * .5);
+    p.hp = p.maxHp * .5;
+    p.fleeing = true;
+    p.order = { type: 'move', x: cx + 2.2, y: cy + 2.4 };
+    peas.push(p);
+  }
+  // 2 名掠夺者在追
+  for (let i = 0; i < 2; i++) {
+    const r = addUnit(i ? 'swordsman' : 'spearman', ENEMY, cx + 7.2 + i * .8, cy + 4.2 + i * .6);
+    r.hp = r.maxHp * .55;
+    r.tutRaider = true;
+    if (peas[i]) r.order = { type: 'attack', target: peas[i], x: peas[i].x, y: peas[i].y };
+  }
+  S.gold = 600;
+  // 战火：燃烧点 + 断裂栅栏
+  S.warFx = [];
+  const spots = [[cx - 3.2, cy - 2.4], [cx + 4.6, cy - 3.1], [cx - 2.4, cy + 4.6], [cx + 6.2, cy + 1.2]];
+  for (let i = 0; i < spots.length; i++) {
+    const [x, y] = spots[i];
+    if (terrainAt(Math.round(x), Math.round(y))) continue;
+    S.warFx.push({ x, y, t: rnd(0, .5) });
+    if (i % 2 === 0) S.props.push({ kind: 'prop', type: 'tree', x, y, size: rnd(.9, 1.2) });
+    else S.props.push({ kind: 'prop', type: 'fence', x, y, size: rnd(.85, 1.1) });
+  }
+  S.warDark = 1;                     // 暗红天空叠加强度
+  S.warT = 0;
+  S.pressureT = 16;
+  // 镜头推进到遭遇点（开局流程还会重置一次镜头，所以稍后再压一次）
+  centerCamera(cx + 4, cy + 2, 1.22);
+  setTimeout(() => centerCamera(cx + 4, cy + 2, 1.22), 180);
+  paintMap();
+  setTimeout(() => {
+    Speech.say('指挥官，平民快撑不住了——保护他们！', { urgent: true });
+    toast('保护平民！长矛兵：右键点掠夺者', 'warn', 'sword');
+    Sound.play('hornlow');
+  }, 700);
 }
 function nearestGold(u) {
   let best = null, bd = Infinity;
@@ -2549,7 +2815,8 @@ function updateGather(u, dt) {
     if (Math.hypot(p.x - u.x, p.y - u.y) < 1.35) {
       const gain = Math.round(u.carrying * (1 + (S.tech.logistics ? .2 : 0)));
       const gGain = Math.round(gain * gatherFactionMul());
-  S.gold += gGain; S.stats.gathered += gGain;
+  S.gold += gGain; S.stats.gathered += gGain; S.mvp.gold += gGain;
+  Sound.play('coin');
       floatText(drop.x, drop.y, `+${gain}`, '#f4d37b');
       u.carrying = 0; Sound.play('coin'); updateHud(true);
     } else {
@@ -3380,6 +3647,7 @@ function gainXp(u, amount) {
 }
 function damage(target, amount, source) {
   if (!target || target.hp <= 0 || target.garrisoned) return;
+  if (!S.mvp) S.mvp = { kills: 0, dmgB: 0, gold: 0 };
   if (S.devGod && (target.team === PLAYER || target.team === ALLY)) return;   // dev: god mode
   // 灰烬：站在焦土上的攻击者伤害 +10%
   if (source && source.kind === 'unit' && source.hp > 0 && terrainAt(source.x, source.y) === 'ash') amount *= 1.1;
@@ -3392,6 +3660,13 @@ function damage(target, amount, source) {
     floatText(target.x, target.y - .6, String(Math.max(1, Math.round(amount))), target.team === PLAYER ? '#ff9d8f' : '#ffe39a');
   }
   if (target.kind === 'unit' && amount > 0 && Math.random() < .34) Voice.play('hit', target);
+  if (amount > 0) {
+    if (source && source.kind === 'unit' && isRangedType(source.type))
+      Sound.play(source.type === 'crossbowman' || source.type === 'scorpion' ? 'crossbow' : 'bow');
+    else Sound.play(Math.random() < .5 ? 'metal' : 'flesh');
+  }
+  if (target.kind === 'building' && amount > 0) Sound.play('crack');
+  if (source && source.kind === 'unit' && target.kind === 'building' && source.team === PLAYER) S.mvp.dmgB += amount;
   const p = mapPos(target.x, target.y);
   burst(target.x, target.y, 'spark', 4);
   if (target === undefined) return;
@@ -3403,6 +3678,7 @@ function damage(target, amount, source) {
   }
   if (target.hp <= 0) {
     if (source && source.kind === 'unit' && source.team === PLAYER && target.team === ENEMY) {
+      S.lastKiller = PLAYER;
       source.kills = (source.kills || 0) + 1;
       gainXp(source, Math.max(10, Math.round((target.maxHp || 100) * .35)));
     }
@@ -3469,8 +3745,11 @@ function enemyHasBase() {
 }
 function kill(target) {
   if (target.dead) return;
+  if (!S.mvp) S.mvp = { kills: 0, dmgB: 0, gold: 0 };
   target.dead = true;
   if (target.team === ENEMY) tutEmit('kill', { kind: target.kind, type: target.type });
+  Sound.play('death');
+  if (target.team === ENEMY && S.lastKiller === PLAYER) { S.mvp.kills++; pushKillFeed('长矛兵', target.type); }
   if (target.kind === 'unit') {
     S.units = S.units.filter(u => u !== target);
     if (S.corpses && S.corpses.length < 80) {
@@ -3615,6 +3894,7 @@ function updateBuildings(dt) {
         b.progress = 1;
         if (b.team === PLAYER) {
           tutEmit('buildDone', { type: b.type });
+          Sound.play('built');
           floatText(b.x, b.y, '建造完成', '#f0d18a');
           toast(`${bname(b)}建造完成`, '', 'castle');
           Sound.play('buildPlace');
@@ -4189,6 +4469,14 @@ function deployBaseVehicle(u) {
   burst(b.x, b.y, 'dust', 22);
   burst(b.x, b.y, 'gold', 8);
   tutEmit('buildDone', { type: 'keep' });
+  tutEmit('deploy', {});
+  // 第一章：救下的农民自动回到金矿，玩家只负责下命令
+  const peas = S.units.filter(u => u.team === PLAYER && u.type === 'peasant' && u.hp > 0);
+  for (const p of peas) {
+    p.fleeing = false;
+    const g = nearestGold(p);
+    if (g) assignGather(p, g);
+  }
   floatText(b.x, b.y, '基地展开', '#f0d18a');
   S.selectedBuilding = b;
   S.inspect = null;
@@ -4933,11 +5221,14 @@ function allyBase() {
 /* ------------- game update ------------- */
 function update(dt) {
   S.time += dt;
+  if (S.mode !== 'playing' && Music.mode) Music.pause();
   S.pathBudget = 4;
   if (S.run === 'skirmish') {
     S.wave.timer -= dt;
     if (S.wave.timer <= 0) launchWave();
   }
+  updateAdaptiveMusic(dt);
+  updateWarFx(dt);
   updateCrates(dt);
   aiCrateTick(dt);
   S.radar = playerHasBuilding('watchtower');
@@ -5828,6 +6119,76 @@ function aiCrateTick(dt) {
     if (S.crateLog.length > 12) S.crateLog.shift();
   }
 }
+/* 第一章战火：燃烧点冒火星 + 暗红天空随时间衰减；引导期敌人持续徘徊施压 */
+/* 战场状态 -> 音乐状态（0.5s 采样，切换自带淡入淡出） */
+function updateAdaptiveMusic(dt) {
+  if (S.mode !== 'playing' || !Sound.ac) return;
+  S.musicT = (S.musicT || 0) - dt;
+  if (S.musicT > 0) return;
+  S.musicT = .5;
+  if (S.run === 'skirmish') Music.faction = S.faction || 'rose';
+  // 没有主堡时（第一章开局）用我方任一单位当作锚点
+  const keep = S.buildings.find(b => b.team === PLAYER && b.type === 'keep')
+    || S.units.find(u => u.team === PLAYER && u.hp > 0 && !u.garrisoned)
+    || null;
+  const near = keep ? 16 : 12;
+  let combat = false;
+  if (S.run === 'skirmish' && S.wave.timer <= 12) combat = true;
+  if (keep) {
+    for (const u of S.units) {
+      if (u.team !== ENEMY || u.hp <= 0 || u.garrisoned) continue;
+      if (Math.hypot(u.x - keep.x, u.y - keep.y) < near) { combat = true; break; }
+    }
+  }
+  // 只用「敌人是否逼近」判定交战：敌方在远处行军不该让音乐一直紧张
+
+  if (combat) {
+    Music.setIntensity(S.wave.timer <= 10 ? 1 - S.wave.timer / 10 : .5);
+    Music.battle();
+  } else {
+    Music.peace();
+  }
+}
+function updateWarFx(dt) {
+  if (!S.warFx || !S.warFx.length) return;
+  S.warT = (S.warT || 0) + dt;
+  S.warDark = Math.max(.35, 1 - S.warT / 25);        // 25 秒后减弱，避免长时间压暗
+  const cap = 60;
+  const live = S.particles.length;
+  if (live < cap) {
+    for (const f of S.warFx) {
+      if (Math.random() < .28) {
+        particle(f.x + rnd(-.5, .5), f.y + rnd(-.35, .35), {
+          vx: rnd(-6, 6), vy: rnd(-18, -6), z: rnd(4, 18), vz: rnd(6, 16), g: -3,
+          life: rnd(.5, 1.1), size: rnd(1.6, 3.6),
+          color: Math.random() < .5 ? '#e8892f' : '#e0b34a', type: 'fire'
+        });
+      }
+      if (Math.random() < .16) {
+        particle(f.x + rnd(-.7, .7), f.y + rnd(-.7, .7), {
+          vx: rnd(-8, 8), vy: rnd(-10, 4), z: rnd(10, 34), vz: rnd(4, 10), g: 4,
+          life: rnd(1.2, 2.2), size: rnd(1, 2), color: 'rgba(255,180,90,.7)', type: 'spark'
+        });
+      }
+    }
+  }
+  // 引导阶段的持续施压
+  if (S.tutorial && S.run === 'campaign' && S.mode === 'playing') {
+    S.pressureT = (S.pressureT || 0) - dt;
+    const alive = S.units.filter(u => u.team === ENEMY && u.hp > 0 && !u.garrisoned).length;
+    if (S.pressureT <= 0) {
+      S.pressureT = 22;
+      if (alive < 2) {
+        const k = S.buildings.find(b => b.team === PLAYER && b.type === 'keep');
+        const cx = k ? k.x : 9.65, cy = k ? k.y : 36.35;
+        const u = addUnit('spearman', ENEMY, clamp(cx + rnd(6, 8), 1, MAP - 2), clamp(cy + rnd(-4, 4), 1, MAP - 2));
+        u.hp = u.maxHp * .5;
+        u.tutRaider = false;
+        toast('有黑鸦巡逻兵在营地外围徘徊', 'warn', 'sword');
+      }
+    }
+  }
+}
 function updateCrates(dt) {
   // 猎犬首见宝箱：第一个进入视野的玩家单位决定是否有额外金币
   for (const c of S.crates) {
@@ -6645,6 +7006,17 @@ function render(now) {
   drawCorpses();
   drawHelpMark();
   drawFog();
+  // 第一章：暗红天空 + 火光边缘（画面越暗，火星越亮）
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (S.warDark > .02) {
+    const a = S.warDark;
+    const g2 = ctx.createRadialGradient(VW * .5, VH * .42, Math.min(VW, VH) * .18,
+      VW * .5, VH * .42, Math.max(VW, VH) * .78);
+    g2.addColorStop(0, 'rgba(120, 24, 10, 0)');
+    g2.addColorStop(.62, `rgba(96, 18, 8, ${.10 * a})`);
+    g2.addColorStop(1, `rgba(46, 6, 3, ${.30 * a})`);
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, VW, VH);
+  }
   // selection rectangle
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (S.drag && S.drag.active) {
@@ -6952,6 +7324,22 @@ function showTooltip(key, btn) {
 }
 function hideTooltip() { if (els.tip) els.tip.hidden = true; }
 
+/* 右上角击杀播报 */
+const KILL_FEED_MAX = 5;
+function pushKillFeed(attacker, victimType) {
+  const box = document.getElementById('kill-feed');
+  if (!box) return;
+  const name = (U[victimType] && (U[victimType].enemyName || U[victimType].name)) || '敌军';
+  const row = document.createElement('div');
+  row.className = 'kf-row';
+  row.innerHTML = `<b>赤蔷薇</b><span>${attacker}</span><i>击杀了</i><em>${name}</em>`;
+  box.appendChild(row);
+  Sound.play('report');
+  while (box.children.length > KILL_FEED_MAX) box.removeChild(box.firstChild);
+  setTimeout(() => row.classList.add('out'), 3600);
+  setTimeout(() => row.remove(), 4200);
+}
+
 /* 触屏：把卡牌介绍压成抽屉里的一行，900ms 自动消失，点别处立刻消失 */
 let cardHintTimer = null;
 function hideCardHint() {
@@ -7191,6 +7579,19 @@ function renderQueue() {
   }
   els.queue.innerHTML = rows.length ? rows.join('') : `<div class="queue-line"><span class="queue-label">产线空闲</span></div>`;
 }
+/* 首次点击后起主菜单 BGM（浏览器要求用户手势才能播音频） */
+(() => {
+  let started = false;
+  const kick = () => {
+    if (started) return; started = true;
+    try { Sound.init && Sound.init(); } catch (_) {}
+    if (S.mode === 'menu' || S.mode === 'briefing') Music.menu();
+    window.removeEventListener('pointerdown', kick, true);
+    window.removeEventListener('keydown', kick, true);
+  };
+  window.addEventListener('pointerdown', kick, true);
+  window.addEventListener('keydown', kick, true);
+})();
 if (TOUCH_UI) {
   document.body.classList.add('touch-ui');
   try {
@@ -7369,7 +7770,9 @@ function showEndScreen(win) {
   }
   if (win) {
     $('#end-lore').innerHTML = `${L.rewardName ? `新军备已解锁：<b style="color:#f0d09a">${L.rewardName}</b><br>` : ''}${hasNext ? `下一章：${next.name} · 敌军特质：${next.trait}` : (S.run === 'campaign' ? '黑鸦之王已经倒下，铁与王冠重归赤蔷薇。' : '黑鸦主堡已被踏平，战场归你所有。')}`;
-    if (S.run === 'campaign') {
+    S.mvp = { kills: 0, dmgB: 0, gold: 0 };
+  S.lastKiller = null;
+  if (S.run === 'campaign') {
       const st = STORY[S.campaignLevel];
       if (st && st.outro) $('#end-lore').innerHTML += `<br><br><span class="end-outro">${st.outro}</span>`;
       if (!hasNext) $('#end-lore').innerHTML += `<br><br><b class="end-finale">${FINALE}</b>`;
@@ -7891,6 +8294,16 @@ function bindUI() {
   $('#btn-pause').addEventListener('click', togglePause);
   $('#btn-exit')?.addEventListener('click', () => goMenu());
   $('#btn-quit')?.addEventListener('click', () => { hidePause(); goMenu(); });
+  const volBox = $('#opt-vol');
+  if (volBox) {
+    volBox.value = String(Math.round(Sound.volume * 100));
+    volBox.addEventListener('input', () => Sound.setVolume(parseInt(volBox.value, 10) / 100));
+  }
+  const bgmBox = $('#opt-bgm');
+  if (bgmBox) {
+    bgmBox.value = String(Math.round(Music.vol * 100));
+    bgmBox.addEventListener('input', () => Music.setVolume(parseInt(bgmBox.value, 10) / 100));
+  }
   const shakeBox = $('#opt-shake');
   if (shakeBox) shakeBox.addEventListener('change', e => { S.shakeOn = e.target.checked; });
   $('#btn-resume').addEventListener('click', togglePause);
@@ -8449,6 +8862,11 @@ function showStoryBriefing() {
   requestAnimationFrame(() => scr.classList.add('show'));
   typeBriefing(st.intro);
   Sound.play('radioOpen');
+  Music.horn();                       // 简报：沉重的低音号角
+  Speech.say(st.intro.join(''));      // 分句播报（带情绪起伏）
+  S.briefQuake = true;
+  const bx = document.querySelector('.briefing');
+  if (bx) bx.classList.add('quake');
 }
 /* pointerdown 给手感，click 给键盘与自动化；两者只触发一次 */
 function bindPress(el, fn) {
@@ -8464,6 +8882,21 @@ function bindPress(el, fn) {
     if (performance.now() - lastPointer < 500) return;
     fn(e);
   });
+}
+/* 燃烧的赤蔷薇战旗特写：淡入 → 停留 → 淡出 → 进战场 */
+function playBannerWipe() {
+  const el = document.getElementById('banner-wipe');
+  if (!el) { Music.drums(); return; }
+  el.hidden = false;
+  el.classList.remove('out');
+  void el.offsetWidth;
+  el.classList.add('in');
+  Sound.play('horn');
+  setTimeout(() => {
+    el.classList.add('out');
+    Music.battle();                   // 进战场：军鼓 + 铜管
+    setTimeout(() => { el.hidden = true; el.classList.remove('in', 'out'); }, 620);
+  }, 1050);
 }
 function bindBriefingOnce() {
   if (bindBriefingOnce._done) return;
@@ -8493,6 +8926,12 @@ function bindBriefingOnce() {
 }
 function hideStoryBriefing() {
   if (briefTyper) { clearInterval(briefTyper); briefTyper = null; }
+  Speech.cancel();
+  Music.stop();
+  S.briefQuake = false;
+  const bx = document.querySelector('.briefing');
+  if (bx) bx.classList.remove('quake');
+  playBannerWipe();
   Sound.play('radioClose');
   const scr = $('#story-screen');
   if (scr) {
@@ -8587,6 +9026,9 @@ function restartGame() {
   toast(`重新挑战 · ${currentLevel().name}`, '', 'castle');
 }
 function goMenu() {
+  Sound.init && Sound.play('ui');
+  Music.stop(.4);
+  setTimeout(() => { if (S.mode === 'menu' || S.mode === 'briefing') Music.menu(); }, 200);
   hidePause(); hideEndScreen();
   clearToasts();
   S.mode = 'menu'; S.paused = false;
@@ -8607,6 +9049,12 @@ function togglePause() {
 function hidePause() { S.paused = false; $('#pause-screen').hidden = true; $('#btn-pause').innerHTML = icon('pause'); }
 function clearToasts() { if (els.toasts) els.toasts.innerHTML = ''; hideTooltip(); els.cursorTip.classList.remove('show'); }
 function endGame(win) {
+  try { Music.stop(1.4); } catch (_) {}
+  if (S.tutorial) {
+    S.tutorial = false;
+    try { localStorage.setItem('ic.ch1guide', '1'); } catch (_) {}
+    renderTutorial();
+  }
   if (S.mode === 'ended') return;
   S.mode = 'ended'; S.paused = false; S.placing = null; S.forceAim = false; S.lastWin = !!win;
   $('#placement-hint').hidden = true;
@@ -8673,6 +9121,25 @@ window.IronCrown = {
   tutSkip: () => tutSkip(),
   superBuilding: () => (S.superKey && SUPERS[S.superKey]) ? SUPERS[S.superKey].building : null,
   damageStage: (b) => damageStageOf(b),
+  music: () => Music.mode,
+  audio: {
+    play: (n) => Sound.play(n),
+    volume: (v) => { if (v === undefined) return Sound.volume; Sound.setVolume(v); return Sound.volume; },
+    mode: () => Music.mode,
+    epic: (k) => Music.epic(k === undefined ? .5 : k),
+    organ: () => Music.organ(),
+    stop: () => Music.stop(),
+    pitchCheck: () => Sound.master ? Math.round(Sound.master.gain.value * 100) / 100 : null,
+    bgmVolume: (v) => { if (v === undefined) return Music.vol; Music.setVolume(v); return Music.vol; },
+    battle: () => Music.battle(), peace: () => Music.peace(), menu: () => Music.menu(),
+    intensity: (k) => Music.setIntensity(k)
+  },
+  tutDebug: () => { const st = tutSteps()[S.tutStep]; let done = null, err = null;
+    try { done = tutStepDone(st); } catch (e) { err = String(e); }
+    return { step: S.tutStep, id: st && st.id, kills: S.tutKills || 0,
+      raiders: tutRaidersLeft(), done, err, mode: S.mode, active: !!S.tutorial }; },
+  ttsOn: () => Speech.on,
+  warFx: () => ({ spots: (S.warFx || []).length, dark: S.warDark || 0 }),
   buildingSize: (t) => (B[t] ? { w: B[t].w, d: B[t].d } : null),
   economy: {
     hud: () => updateHud(true),

@@ -9,6 +9,35 @@
 
 ---
 
+## v2.4.0 第一章绝地反击 + 动态音乐
+
+### 第一章开局（`setupChapterOneOpening`）
+
+| 要素 | 实现 |
+| --- | --- |
+| 残军 | 3 名长矛兵（hp 30%）、1 辆基地车（hp 40%）、无主堡、金币 600 |
+| 危机 | 2 名农民（hp 50%）被 2 名掠夺者（hp 55%）追杀，开场即交战 |
+| 战火 | 4 处燃烧点（树/断裂栅栏）+ 火星粒子 + 暗红天空（25 秒后自动减弱） |
+| 镜头 | `centerCamera(..., 1.22)` 推进到遭遇点 |
+| 压迫 | 引导期每 22 秒在外围刷 1 名残血巡逻兵（同时最多 2） |
+
+五步引导：`rescue → deploy → army → repel → super`，全部事件驱动 + 45s 超时/跳过兜底。
+
+### 声音系统（纯 WebAudio 合成）
+
+- **音效**：`metal / flesh / bow / crossbow / death / crack / collapse / slam / coin / built / report`
+- **节流**：同名音效 50ms 内只响一次（`Sound.play` 首行）
+- **击杀播报**：`pushKillFeed()` 右上角滚屏（最多 5 条，4.2s 自动移除）
+- **动态 BGM**：`Music.menu/peace/battle`，每 0.5s 采样战场状态；切换用 `linearRampToValueAtTime` 1.4s 淡入淡出
+- **阵营音色**：赤蔷薇（sawtooth 亮号角）、青杉（sine 圣咏）、黑鸦（低八度 + 三全音）
+- **音量**：`#opt-vol`（音效）与 `#opt-bgm`（音乐）独立滑块，写入 localStorage
+
+### 验收
+
+`gate_music.py`：主菜单 `menu` → 进战场 `battle`（交战）→ 滑块存在且 `bgmVol=0.5` → 三阵营均可起战斗曲。
+`gate_ch1_cinematic.py` **PASS**：开局构成、五步流程、TTS 调用 9 次、战旗过场、BGM 切换、帧率。
+经典 300s 基线零漂移。
+
 ## v2.3.3 抽屉手势隔离 / 选中条层级 / 页签折叠成球
 
 ### 实测层级（390×844）

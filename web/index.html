@@ -224,6 +224,8 @@
       </div>
     </aside>
 
+    <div id="kill-feed" aria-live="polite"></div>
+
     <div id="tutorial-panel" class="tutorial-panel" hidden></div>
 
     <button id="drawer-ball" class="drawer-ball" type="button" aria-label="展开指令面板" hidden>
@@ -429,6 +431,26 @@
       </div>
     </section>
 
+    <div id="banner-wipe" hidden>
+      <div class="bw-glow"></div>
+      <svg class="bw-banner" viewBox="0 0 200 300" aria-hidden="true">
+        <defs>
+          <linearGradient id="bwCloth" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7d1f1a"/>
+            <stop offset=".55" stop-color="#a52f24"/>
+            <stop offset="1" stop-color="#4a0f0c"/>
+          </linearGradient>
+        </defs>
+        <rect x="8" y="6" width="184" height="286" fill="url(#bwCloth)"/>
+        <path d="M8 260 L60 246 L100 262 L150 244 L192 262 L192 292 L8 292 Z" fill="#3a0b08" opacity=".85"/>
+        <g fill="none" stroke="#e9c987" stroke-width="3" opacity=".92">
+          <path d="M100 52 c-26 0 -42 20 -42 44 c0 26 20 40 42 40 c22 0 42 -14 42 -40 c0 -24 -16 -44 -42 -44 z"/>
+          <path d="M100 78 l7 20 21 1 -17 13 6 21 -17 -13 -17 13 6 -21 -17 -13 21 -1 z"/>
+        </g>
+      </svg>
+      <div class="bw-caption">为了铁与王冠</div>
+    </div>
+
     <section id="pause-screen" class="screen small-screen" hidden>
       <div class="modal panel">
         <div class="panel-corner tl"></div><div class="panel-corner tr"></div>
@@ -437,6 +459,8 @@
         <h2>暂停</h2>
         <p>你的王国正等待你的归来。</p>
         <label class="opt-row"><input type="checkbox" id="opt-shake"> 屏幕震动</label>
+        <label class="opt-row opt-vol">音效音量 <input type="range" id="opt-vol" min="0" max="100" value="70"></label>
+        <label class="opt-row opt-vol">背景音乐 <input type="range" id="opt-bgm" min="0" max="100" value="50"></label>
         <div class="modal-actions">
           <button id="btn-resume" class="btn gold">继续征战</button>
           <button id="btn-restart-pause" class="btn ghost">重新开始</button>

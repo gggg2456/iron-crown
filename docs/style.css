@@ -1314,3 +1314,69 @@ body.touch-ui .drawer-ball:not([hidden]) {
 }
 body.touch-ui .drawer-ball svg { width: 20px; height: 20px; }
 body.touch-ui .drawer-ball:active { transform: scale(.94); }
+
+
+/* ===== v2.4.0 过场：战栗 / 燃烧战旗 ===== */
+.briefing.quake { animation: briefQuake 5.6s linear infinite; }
+@keyframes briefQuake {
+  0%, 100% { transform: translate(0, 0); }
+  12% { transform: translate(.4px, -.3px); }
+  28% { transform: translate(-.35px, .25px); }
+  46% { transform: translate(.3px, .35px); }
+  64% { transform: translate(-.25px, -.35px); }
+  82% { transform: translate(.35px, .2px); }
+}
+
+#banner-wipe {
+  position: fixed; inset: 0; z-index: 92;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(ellipse at 50% 46%, rgba(72, 12, 8, .92), rgba(6, 4, 3, .98) 68%);
+  opacity: 0; transition: opacity .6s ease;
+}
+#banner-wipe.in { opacity: 1; }
+#banner-wipe.out { opacity: 0; transition: opacity .6s ease; }
+#banner-wipe .bw-glow {
+  position: absolute; width: 62vmin; height: 62vmin; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 140, 60, .35), rgba(180, 40, 20, .12) 55%, transparent 72%);
+  animation: bwPulse 2.6s ease-in-out infinite;
+}
+@keyframes bwPulse { 0%, 100% { transform: scale(.94); opacity: .8; } 50% { transform: scale(1.06); opacity: 1; } }
+#banner-wipe .bw-banner {
+  position: relative; width: 34vmin; max-width: 260px;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .8)) drop-shadow(0 0 30px rgba(255, 120, 50, .35));
+  transform-origin: 50% 10%;
+  animation: bwSway 3.4s ease-in-out infinite;
+}
+@keyframes bwSway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+#banner-wipe .bw-caption {
+  position: relative; font-family: var(--font-display); font-size: clamp(15px, 3.6vw, 22px);
+  letter-spacing: .35em; color: #f4d9a4; text-shadow: 0 0 24px rgba(255, 150, 60, .55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .briefing.quake, #banner-wipe .bw-glow, #banner-wipe .bw-banner { animation: none; }
+}
+
+
+/* ===== v2.4.0 击杀播报 / 音量滑块 ===== */
+#kill-feed {
+  position: fixed; top: 54px; right: 12px; z-index: 41;
+  display: flex; flex-direction: column; gap: 4px;
+  pointer-events: none; max-width: 46vw;
+}
+body.touch-ui #kill-feed { top: 46px; right: 8px; max-width: 70vw; }
+.kf-row {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border-radius: 3px;
+  background: linear-gradient(90deg, rgba(10,12,10,.72), rgba(10,12,10,.34));
+  border-left: 2px solid rgba(200,90,70,.8);
+  font-size: 10px; letter-spacing: .02em; color: #cbb68f;
+  animation: kfIn .22s ease-out;
+  transition: opacity .5s ease, transform .5s ease;
+}
+.kf-row.out { opacity: 0; transform: translateX(14px); }
+.kf-row b { color: #e8c98a; font-weight: 500; }
+.kf-row i { font-style: normal; color: #8f7c5c; }
+.kf-row em { font-style: normal; color: #e09082; }
+@keyframes kfIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.opt-vol { display: flex; align-items: center; gap: 10px; }
+.opt-vol input[type="range"] { flex: 1; accent-color: #c9a45c; }
