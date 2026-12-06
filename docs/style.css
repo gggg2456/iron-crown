@@ -1380,3 +1380,43 @@ body.touch-ui #kill-feed { top: 46px; right: 8px; max-width: 70vw; }
 @keyframes kfIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 .opt-vol { display: flex; align-items: center; gap: 10px; }
 .opt-vol input[type="range"] { flex: 1; accent-color: #c9a45c; }
+
+
+/* ===== v2.5.0 右键指令盘 / 框选悬浮条 ===== */
+#cmd-wheel {
+  position: fixed; z-index: 61; width: 0; height: 0; pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+#cmd-wheel .cw-dot {
+  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(240, 209, 138, .8); box-shadow: 0 0 12px rgba(240, 209, 138, .6);
+}
+#cmd-wheel button {
+  position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px;
+  border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(240, 209, 138, .55);
+  background: rgba(10, 12, 10, .82);
+  color: #e8d6a8; font-family: var(--font-display); font-size: 11px; letter-spacing: .06em;
+  pointer-events: auto; transition: transform .12s ease, background .12s ease;
+}
+#cmd-wheel button:hover { transform: scale(1.08); background: rgba(70, 52, 20, .92); color: #ffe9b8; }
+#cmd-wheel button[data-k="move"]   { left: 0;    top: -72px; }
+#cmd-wheel button[data-k="attack"] { left: 72px; top: 0; }
+#cmd-wheel button[data-k="stop"]   { left: 0;    top: 72px; }
+#cmd-wheel button[data-k="patrol"] { left: -72px; top: 0; }
+
+#box-bar {
+  position: fixed; z-index: 61; transform: translateX(-50%);
+  display: flex; gap: 6px; padding: 5px 6px;
+  background: rgba(10, 12, 10, .78);
+  border: 1px solid rgba(150, 230, 170, .45); border-radius: 8px;
+  pointer-events: auto; box-shadow: 0 8px 24px rgba(0, 0, 0, .55);
+}
+#box-bar[hidden] { display: none; }
+#box-bar button {
+  min-width: 54px; height: 38px; padding: 0 10px;
+  border-radius: 5px; border: 1px solid rgba(150, 230, 170, .45);
+  background: rgba(20, 30, 22, .9); color: #d6f0da;
+  font-family: var(--font-display); font-size: 12px; letter-spacing: .06em;
+}
+#box-bar button:active { transform: translateY(1px); background: rgba(40, 70, 48, .95); }

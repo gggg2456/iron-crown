@@ -3572,6 +3572,16 @@ function updateUnit(u, dt) {
     }
     return;
   }
+  if (u.order && u.order.type === 'patrol') {
+    const done = moveTowards(u, u.order.x, u.order.y, dt, .04);
+    if (done) {
+      const p = u.patrol || { ax: u.x, ay: u.y };
+      const back = Math.hypot(u.x - p.ax, u.y - p.ay) > 1.2;
+      u.order = back ? { type: 'patrol', x: p.ax, y: p.ay } : { type: 'patrol', x: p.bx, y: p.by };
+      u.patrol = p;
+    }
+    return;
+  }
   if (u.order && u.order.type === 'move') {
     if (u.target && u.target.hp > 0) { engage(u, u.target, dt); return; }
     if (u.crateRun) {
@@ -4428,6 +4438,7 @@ function placeBuilding() {
   b.rise = performance.now();
   // 落地即完工，施工完成事件不会再来，这里补发一次（教程第 3/4 步依赖它）
   tutEmit('buildDone', { type });
+  buzz(50);
   burst(b.x, b.y, 'dust', 20);
   burst(b.x, b.y, 'gold', 6);
   Sound.play('buildPlace');
@@ -7324,6 +7335,74 @@ function showTooltip(key, btn) {
 }
 function hideTooltip() { if (els.tip) els.tip.hidden = true; }
 
+/* ===== 右键环形指令盘 ===== */
+const WHEEL_CMDS = [
+  { k: 'move', label: '移动', icon: 'sword' },
+  { k: 'attack', label: '攻击移动', icon: 'i-sword' },
+  { k: 'stop', label: '停止', icon: 'i-shield' },
+  { k: 'patrol', label: '巡逻', icon: 'i-flag' }
+];
+function openWheelSoon() {
+  clearTimeout(S.wheelTimer);
+  S.wheelTimer = setTimeout(() => {
+    if (!S.rmb || !S.selected.length) return;
+    showWheel(S.rmb.cx, S.rmb.cy);
+  }, 300);
+}
+function showWheel(cx, cy) {
+  const el = document.getElementById('cmd-wheel');
+  if (!el) return;
+  el.hidden = false;
+  el.style.left = cx + 'px';
+  el.style.top = cy + 'px';
+  S.wheelOpen = true;
+  S.wheelPick = -1;
+  S.wheelCenter = { x: cx, y: cy };
+  Sound.play('ui');
+  buzz(18);
+}
+function hideWheel() {
+  clearTimeout(S.wheelTimer);
+  const el = document.getElementById('cmd-wheel');
+  if (el) el.hidden = true;
+  S.wheelOpen = false;
+  S.rmb = null;
+}
+function wheelPickAt(cx, cy) {
+  const c = S.wheelCenter;
+  if (!c) return -1;
+  const dx = cx - c.x, dy = cy - c.y;
+  if (Math.hypot(dx, dy) < 16) return -1;
+  const a = Math.atan2(dy, dx);                 // -PI..PI，0 = 右
+  const idx = ((Math.round((a + Math.PI / 2) / (Math.PI / 2)) + 4) % 4);  // 上=0, 右=1, 下=2, 左=3
+  return idx;
+}
+function runWheelCommand(kind, worldPt) {
+  const sel = S.selected.filter(u => u.hp > 0);
+  if (!sel.length) return;
+  if (kind === 'stop') { stopSelected(); return; }
+  const n = sel.length, cols = Math.ceil(Math.sqrt(n));
+  sel.forEach((u, i) => {
+    const row = Math.floor(i / cols), col = i % cols;
+    const ox = (col - (cols - 1) / 2) * .85, oy = (row - (cols - 1) / 2) * .85;
+    const tx = clamp(worldPt.x + ox, .4, MAP - .4), ty = clamp(worldPt.y + oy, .4, MAP - .4);
+    if (kind === 'move') { u.order = { type: 'move', x: tx, y: ty }; u.target = null; u.gather = null; }
+    else if (kind === 'patrol') {
+      u.order = { type: 'patrol', x: tx, y: ty };
+      u.patrol = { ax: u.x, ay: u.y, bx: tx, by: ty };
+      u.target = null;
+    } else { u.order = { type: 'attackMove', x: tx, y: ty }; u.target = null; }
+  });
+  floatText(worldPt.x, worldPt.y, kind === 'move' ? '移动' : kind === 'patrol' ? '巡逻' : '攻击移动', '#e3b27a');
+  Voice.play('move', sel[0]);
+  Sound.play('ui');
+}
+
+/* 轻微震动（移动端；不支持就静默） */
+function buzz(ms = 50) {
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+}
+
 /* 右上角击杀播报 */
 const KILL_FEED_MAX = 5;
 function pushKillFeed(attacker, victimType) {
@@ -7552,6 +7631,7 @@ function castSuperAt(sx, sy) {
   const w = screenToWorld(sx, sy);
   S.superAim = false; S.superCd = sup.cd;
   const hits = applySuperAt(S.superKey, w.x, w.y, PLAYER);
+  buzz(50);
   tutEmit('superCast', { key: S.superKey });
   floatText(w.x, w.y - 1, sup.name, sup.color);
   Sound.play('boom'); Sound.play('horn');
@@ -7980,6 +8060,24 @@ function dragSelect(d) {
   announceSelection();
   if (S.selected.length) tutEmit('selectAny', {});
 }
+function showBoxBar(x1, y1, x2, y2) {
+  if (!TOUCH_UI) return;
+  const el = document.getElementById('box-bar');
+  if (!el) return;
+  const r = canvas.getBoundingClientRect();
+  const cx = r.left + (x1 + x2) / 2;
+  const top = r.top + Math.min(y1, y2) - 52;
+  el.style.left = clamp(cx, 90, innerWidth - 90) + 'px';
+  el.style.top = Math.max(56, top) + 'px';
+  el.hidden = false;
+  clearTimeout(S.boxBarTimer);
+  S.boxBarTimer = setTimeout(hideBoxBar, 5000);
+}
+function hideBoxBar() {
+  clearTimeout(S.boxBarTimer);
+  const el = document.getElementById('box-bar');
+  if (el) el.hidden = true;
+}
 function commandAt(sx, sy) {
   if (S.placing) { cancelPlacement(); return; }
   if (!S.selected.length) return;
@@ -8342,6 +8440,18 @@ function bindUI() {
   // 抽屉自己的【收起】【隐藏】按钮 + 悬浮球
   bindPress($('#drawer-close'), () => { setDrawer(false); Sound.play('ui'); });
   bindPress($('#drawer-fold'), () => setTabsFolded(true));
+  const bb = $('#box-bar');
+  if (bb) bb.addEventListener('pointerdown', e => {
+    const btn = e.target.closest('[data-cmd]');
+    if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    const k = btn.dataset.cmd;
+    if (k === 'stop') { stopSelected(); hideBoxBar(); buzz(25); return; }
+    S.touchCmd = k;                    // 'move' | 'attack'
+    hideBoxBar();
+    toast(k === 'move' ? '点地图：移动到该处' : '点地图：攻击移动到该处', '', 'sword');
+    Sound.play('ui');
+  }, true);
   bindPress($('#drawer-ball'), () => setTabsFolded(false));
   const mpEl = minimapEl();
   if (mpEl) mpEl.addEventListener('pointerdown', e => {
@@ -8477,7 +8587,12 @@ function onTouchEnd(e) {
     if (d.active) {
       dragSelect({ sx: d.sx, sy: d.sy, add: false });
       const n = S.selected.length;
-      if (n) toast('已选中 ' + n + ' 个单位', '', 'sword');
+      if (n) {
+        toast('已选中 ' + n + ' 个单位', '', 'sword');
+        showBoxBar(d.sx - canvas.getBoundingClientRect().left, d.sy - canvas.getBoundingClientRect().top,
+          S.mouse.x, S.mouse.y);
+        buzz(30);
+      }
       Sound.play('ui');
     }
     return;
@@ -8505,6 +8620,15 @@ function onTouchEnd(e) {
   }
   if (S.superAim) { castSuperAt(t.clientX, t.clientY); return; }
   if (S.miniAim) { const w = screenToWorld(sx, sy); applyMiniAt(w.x, w.y); return; }
+  // 框选后按下的「移动 / 攻击」：下一次点地图执行
+  if (S.touchCmd && S.selected.length) {
+    const mode = S.touchCmd;
+    S.touchCmd = null;
+    hideBoxBar();
+    const w = screenToWorld(sx, sy);
+    runWheelCommand(mode === 'attack' ? 'attack' : 'move', w);
+    return;
+  }
   const spies = S.selected.filter(u => u.type === 'spy' && u.hp > 0 && !u.garrisoned);
   if (spies.length && hit && hit.type === 'building' && hit.ref.team === ENEMY) { attemptInfiltrate(spies[0], hit.ref); return; }
   if (hit && hit.type === 'unit' && hit.ref.team === PLAYER) { selectAt(sx, sy, false); return; }
@@ -8535,7 +8659,9 @@ function onPointerDown(e) {
     if (S.miniAim) { S.miniAim = false; canvas.style.cursor = 'default'; updateSuperUI(); return; }
     if (S.forceAim) { S.forceAim = false; canvas.style.cursor = 'default'; return; }
     const r = canvas.getBoundingClientRect();
-    attackMoveAt(e.clientX - r.left, e.clientY - r.top);
+    // 右键短按 = 攻击移动（原行为）；长按 0.3s = 环形指令盘
+    S.rmb = { sx: e.clientX - r.left, sy: e.clientY - r.top, cx: e.clientX, cy: e.clientY, t: performance.now() };
+    openWheelSoon();
     return;
   }
   if (e.button !== 0) return;
@@ -8645,6 +8771,23 @@ function onPointerMove(e) {
   }
 }
 function onPointerUp(e) {
+  if (e.button === 2 && S.rmb) {
+    const r = canvas.getBoundingClientRect();
+    const sx = e.clientX - r.left, sy = e.clientY - r.top;
+    // 面板已弹出：按松开位置执行
+    if (S.wheelOpen) {
+      const idx = wheelPickAt(e.clientX, e.clientY);
+      hideWheel();
+      if (idx >= 0 && WHEEL_CMDS[idx]) {
+        const w = screenToWorld(sx, sy);
+        runWheelCommand(WHEEL_CMDS[idx].k, w);
+      }
+      return;
+    }
+    hideWheel();
+    attackMoveAt(sx, sy);          // 短按：保持原行为
+    return;
+  }
   if (e.pointerType === 'touch') return;   // onTouchEnd finishes touch taps; keep S.panning for it
   if (S.superAim || S.miniAim || S.forceAim) { S.drag = null; return; }
   if (S.panning) { S.panning = null; canvas.style.cursor = 'default'; return; }
