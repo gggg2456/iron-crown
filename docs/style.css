@@ -1420,3 +1420,37 @@ body.touch-ui #kill-feed { top: 46px; right: 8px; max-width: 70vw; }
   font-family: var(--font-display); font-size: 12px; letter-spacing: .06em;
 }
 #box-bar button:active { transform: translateY(1px); background: rgba(40, 70, 48, .95); }
+
+
+/* ===== v2.5.1 结算头衔 / 图鉴 ===== */
+.mvp-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.mvp-head { width: 100%; font-size: 10px; letter-spacing: .18em; color: #8d7443; }
+.mvp-card {
+  flex: 1 1 90px; padding: 8px 10px; border: 1px solid rgba(213,179,110,.22);
+  background: rgba(0,0,0,.24); display: flex; flex-direction: column; gap: 3px;
+}
+.mvp-card b { font-family: var(--font-display); font-weight: 400; font-size: 13px; color: #d9bd8c; letter-spacing: .08em; }
+.mvp-card span { font-family: var(--font-en); font-size: 15px; color: #f0d8a4; }
+.mvp-card.top { border-color: rgba(240,209,138,.75); box-shadow: 0 0 18px rgba(240,209,138,.18) inset; }
+.mvp-card.top b { color: #ffe6b2; }
+
+.codex-btn { margin: 18px auto 0; display: block; }
+.codex-modal { width: min(760px, 94vw); }
+.codex-tabs { display: flex; gap: 6px; margin: 12px 0 10px; }
+.codex-tabs button {
+  flex: 1; padding: 8px 0; cursor: pointer;
+  border: 1px solid rgba(213,179,110,.24); background: rgba(0,0,0,.26);
+  color: #a08861; font-family: var(--font-display); font-size: 12px; letter-spacing: .1em;
+}
+.codex-tabs button.active { color: #ffe6b2; border-color: rgba(240,209,138,.7); background: rgba(70,52,20,.4); }
+.codex-body { max-height: 52vh; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 4px; }
+.cx-row { padding: 8px 2px; border-bottom: 1px solid rgba(213,179,110,.12); }
+.cx-name { font-size: 12px; color: #e6cf9f; letter-spacing: .04em; }
+.cx-name i { font-style: normal; font-size: 9px; color: #8d7443; margin-left: 8px; }
+.cx-num { font-size: 10px; color: #a89066; margin-top: 3px; }
+.cx-num b { color: #e8c98a; }
+.cx-desc { font-size: 10px; line-height: 1.6; color: #8f7c5c; margin-top: 3px; }
+@media (max-width: 760px) {
+  .codex-body { max-height: 44vh; }
+  .codex-tabs button { font-size: 11px; padding: 7px 0; }
+}

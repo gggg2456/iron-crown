@@ -383,6 +383,7 @@
           <b>青杉盟军</b><span>AI 队友 · 自行出兵 · 共享视野</span>
         </button>
 
+        <button id="btn-codex" class="btn ghost codex-btn" type="button">图 鉴 · 兵种 / 建筑 / 地形</button>
         <button id="btn-start" class="start-btn">
           <span class="start-btn-deco"></span>
           <span class="start-btn-main">开 始 征 战</span>
@@ -465,6 +466,25 @@
       <div class="bw-caption">为了铁与王冠</div>
     </div>
 
+    <section id="codex-screen" class="screen small-screen" hidden>
+      <div class="modal panel codex-modal">
+        <div class="panel-corner tl"></div><div class="panel-corner tr"></div>
+        <div class="panel-corner bl"></div><div class="panel-corner br"></div>
+        <span class="modal-kicker">王 国 典 籍</span>
+        <h2>图 鉴</h2>
+        <div class="codex-tabs" id="codex-tabs">
+          <button data-cx="unit" class="active" type="button">兵种</button>
+          <button data-cx="building" type="button">建筑</button>
+          <button data-cx="terrain" type="button">地形</button>
+          <button data-cx="faith" type="button">民心</button>
+        </div>
+        <div class="codex-body" id="codex-body"></div>
+        <div class="modal-actions">
+          <button id="btn-codex-close" class="btn ghost" type="button">返 回</button>
+        </div>
+      </div>
+    </section>
+
     <section id="pause-screen" class="screen small-screen" hidden>
       <div class="modal panel">
         <div class="panel-corner tl"></div><div class="panel-corner tr"></div>
@@ -491,6 +511,7 @@
         <h2 id="end-title">胜利</h2>
         <p id="end-lore">黑鸦的旗帜已经倒下，赤蔷薇在废墟上重新绽放。</p>
         <div class="battle-stats" id="battle-stats"></div>
+        <div class="mvp-row" id="mvp-row"></div>
         <div class="modal-actions">
           <button id="btn-restart" class="btn gold">再战一场</button>
           <button id="btn-menu" class="btn ghost">返回标题</button>

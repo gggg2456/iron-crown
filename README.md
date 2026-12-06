@@ -9,6 +9,14 @@
 
 ---
 
+## v2.6.0 结算头衔 / 图鉴 / AI 攻城 / 阵型
+
+- **结算 MVP**：`renderMvp()` 渲染三张卡（击杀王 / 拆迁办 / 财阀），本局最高项高亮
+- **图鉴**：`#btn-codex` → `#codex-screen`，四个页签（兵种 20 条 / 建筑 / 地形 5 条 / 民心）
+- **AI 攻城**：`playerDefenseCount() ≥ 3` 时，`launchWave()` 与 `launchWaveSmart()` 都追加 ram/catapult（最多 3 台）
+- **阵型散开**：`formationOffset(i)` 黄金角螺旋（`r = .62√i`），用于 `commandAt` / `attackMoveAt` / 指令盘批量指令
+- 验收：`gate_c2`（三头衔 + 图鉴 20 行/5 地形）、`gate_c3`（塔多出冲车 + 31 人 maxR 6.4 / crowded 0）、基线零漂移
+
 ## v2.5.0 指令交互升级
 
 - **PC 右键环形指令盘**：右键长按 300ms 弹出四向盘（移动/攻击移动/停止/巡逻），松开执行；短按仍是攻击移动（`gate_cmd.py` PASS）

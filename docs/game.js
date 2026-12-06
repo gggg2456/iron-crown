@@ -2420,6 +2420,18 @@ function setupChapterOneOpening() {
     Sound.play('hornlow');
   }, 700);
 }
+/* 玩家主堡附近的防御建筑数量（供 AI 决定是否上攻城单位） */
+function playerDefenseCount() {
+  const keep = S.buildings.find(b => b.team === PLAYER && b.type === 'keep' && b.hp > 0);
+  const ax = keep ? keep.x : 12, ay = keep ? keep.y : 36;
+  let n = 0;
+  for (const b of S.buildings) {
+    if (b.team !== PLAYER || b.hp <= 0) continue;
+    if (!['tower', 'watchtower', 'ballista', 'wall'].includes(b.type)) continue;
+    if (Math.hypot(b.x - ax, b.y - ay) < 14) n++;
+  }
+  return n;
+}
 function nearestGold(u) {
   let best = null, bd = Infinity;
   for (const g of S.goldNodes) {
@@ -4577,7 +4589,22 @@ function launchWaveSmart() {
   if (prof.kind === 'harass') size = Math.max(size, harassFloor);
   else if (harassAlive) size = Math.max(0, size - harassFloor);
   const barracks = S.buildings.find(b => b.team === ENEMY && b.type === 'barracks');
+  // 侦察：玩家主堡周围防御塔多 -> 用攻城单位破防，不再无脑送步兵
+  const ptk = playerDefenseCount();
   const units = [];
+  if (ptk >= 3 && prof.kind !== 'harass') {
+    const siegeType = (S.faction === 'pine') ? 'catapult' : 'ram';
+    const n = Math.min(3, 1 + Math.floor(ptk / 3));
+    for (let i = 0; i < n; i++) {
+      const p = spawnPointFor(barracks || keep);
+      const u = addUnit(siegeType, ENEMY, p.x + rnd(-1, 1), p.y + rnd(-.6, .6));
+      units.push(u);
+    }
+    if (!S.siegeWarned || S.time - S.siegeWarned > 30) {
+      S.siegeWarned = S.time;
+      toast(`黑鸦发现了我方工事：派出 ${n} 台${siegeType === 'ram' ? '冲车' : '投石车'}`, 'warn', 'catapult');
+    }
+  }
   for (let i = 0; i < Math.max(1, size); i++) {
     const p = spawnPointFor(barracks || keep);
     units.push(addUnit(pickWeighted(prof.waveUnits), ENEMY, p.x + rnd(-1.1, 1.1), p.y + rnd(-.6, .6)));
@@ -4626,6 +4653,20 @@ function launchWave() {
     const base = barracks || keep;
     const p = spawnPointFor(base);
     waveUnits.push(addUnit(type, ENEMY, p.x + rnd(-1.1, 1.1), p.y + rnd(-.6, .6)));
+  }
+  // 经典 AI 同样会看防御工事：塔多就补攻城单位
+  const ptk = playerDefenseCount();
+  if (ptk >= 3) {
+    const siegeType = (S.faction === 'pine') ? 'catapult' : 'ram';
+    const sn = Math.min(3, 1 + Math.floor(ptk / 3));
+    for (let i = 0; i < sn; i++) {
+      const p = spawnPointFor(barracks || keep);
+      waveUnits.push(addUnit(siegeType, ENEMY, p.x + rnd(-1, 1), p.y + rnd(-.6, .6)));
+    }
+    if (!S.siegeWarned || S.time - S.siegeWarned > 30) {
+      S.siegeWarned = S.time;
+      toast(`黑鸦发现了我方工事：派出 ${sn} 台${siegeType === 'ram' ? '冲车' : '投石车'}`, 'warn', 'catapult');
+    }
   }
   const pk = S.buildings.find(b => b.team === PLAYER && b.type === 'keep');
   if (pk) {
@@ -7381,10 +7422,9 @@ function runWheelCommand(kind, worldPt) {
   const sel = S.selected.filter(u => u.hp > 0);
   if (!sel.length) return;
   if (kind === 'stop') { stopSelected(); return; }
-  const n = sel.length, cols = Math.ceil(Math.sqrt(n));
+  const n = sel.length;
   sel.forEach((u, i) => {
-    const row = Math.floor(i / cols), col = i % cols;
-    const ox = (col - (cols - 1) / 2) * .85, oy = (row - (cols - 1) / 2) * .85;
+    const { ox, oy } = formationOffset(i);
     const tx = clamp(worldPt.x + ox, .4, MAP - .4), ty = clamp(worldPt.y + oy, .4, MAP - .4);
     if (kind === 'move') { u.order = { type: 'move', x: tx, y: ty }; u.target = null; u.gather = null; }
     else if (kind === 'patrol') {
@@ -7871,9 +7911,106 @@ function showEndScreen(win) {
     `<div><b>${S.stats.gathered}</b><span>采集</span></div>`,
     `<div class="rating rating-${rating}"><b>${rating}</b><span>评价</span></div>`
   ].join('');
+  renderMvp();
   Sound.play(win ? 'victory' : 'defeat');
 }
+/* 本局头衔：击杀王 / 拆迁办 / 财阀 */
+function renderMvp() {
+  const box = document.getElementById('mvp-row');
+  if (!box) return;
+  const m = S.mvp || { kills: 0, dmgB: 0, gold: 0 };
+  const cards = [
+    { k: '击杀王', v: m.kills, unit: '杀', tip: '击杀敌军数量' },
+    { k: '拆迁办', v: Math.round(m.dmgB), unit: '伤', tip: '对建筑造成的伤害' },
+    { k: '财阀', v: Math.round(m.gold), unit: '金', tip: '累计采集金币' }
+  ];
+  let best = 0, bestIdx = 0;
+  cards.forEach((c, i) => { if (c.v > best) { best = c.v; bestIdx = i; } });
+  box.innerHTML = '<div class="mvp-head">本局头衔</div>' + cards.map((c, i) =>
+    `<div class="mvp-card${i === bestIdx && best > 0 ? ' top' : ''}" title="${c.tip}">
+       <b>${c.k}</b><span>${c.v}${c.unit}</span>
+     </div>`).join('');
+}
 function hideEndScreen() { $('#end-screen').hidden = true; }
+
+/* ===== 图鉴 ===== */
+const CODEX_TERRAIN = [
+  ['高地', '远程单位站在高地上射程 +1，是守家的最佳地形。'],
+  ['沼泽', '移动速度 ×0.8（重甲单位 ×0.6），骑兵在这里几乎失去优势。'],
+  ['灰烬', '站在焦土上的攻击者伤害 +10%，但每秒损失 1 点生命。'],
+  ['王座', '王座范围内的友军每 5 秒恢复 2 点生命。'],
+  ['桥梁', '沼泽地图特有的可破坏地形，摧毁后变成水域。']
+];
+function codexUnits() {
+  const out = [];
+  for (const k of Object.keys(U)) {
+    const d = U[k];
+    if (!d || !d.name || d.producer === 'campaign') continue;
+    const bonus = UNIT_BONUS[k] || {};
+    const tags = [];
+    if (bonus.vsCavalry) tags.push('克骑兵 +' + Math.round((bonus.vsCavalry - 1) * 100) + '%');
+    if (bonus.vsBuilding) tags.push('攻坚 +' + Math.round((bonus.vsBuilding - 1) * 100) + '%');
+    if (d.deployable) tags.push('可展开');
+    out.push({ name: d.name, cost: d.cost || 0, hp: d.hp || 0, dmg: d.dmg || 0,
+      range: d.range || 0, pop: d.pop || 0, tags: tags.join(' · '), desc: d.desc || '' });
+  }
+  return out;
+}
+function codexBuildings() {
+  const out = [];
+  for (const k of Object.keys(B)) {
+    const d = B[k];
+    if (!d || !d.name) continue;
+    out.push({ name: d.name, cost: d.cost || 0, hp: d.hp || 0, size: `${d.w}×${d.d}`,
+      attack: d.attack ? `${d.attack.dmg} / 射程 ${d.attack.range}` : '—',
+      desc: d.desc || '' });
+  }
+  return out;
+}
+function renderCodex(tab) {
+  const body = document.getElementById('codex-body');
+  if (!body) return;
+  if (tab === 'unit') {
+    body.innerHTML = codexUnits().map(u => `
+      <div class="cx-row">
+        <div class="cx-name">${u.name}<i>${u.tags || ''}</i></div>
+        <div class="cx-num"><b>${u.cost}</b>金 · ${u.hp}血 · ${u.dmg}攻 · ${u.range}程</div>
+        <div class="cx-desc">${u.desc}</div>
+      </div>`).join('');
+  } else if (tab === 'building') {
+    body.innerHTML = codexBuildings().map(b => `
+      <div class="cx-row">
+        <div class="cx-name">${b.name}<i>${b.size}</i></div>
+        <div class="cx-num"><b>${b.cost}</b>金 · ${b.hp}血 · 攻击 ${b.attack}</div>
+        <div class="cx-desc">${b.desc}</div>
+      </div>`).join('');
+  } else if (tab === 'terrain') {
+    body.innerHTML = CODEX_TERRAIN.map(([n, d]) => `
+      <div class="cx-row"><div class="cx-name">${n}</div><div class="cx-desc">${d}</div></div>`).join('');
+  } else {
+    body.innerHTML = `
+      <div class="cx-row"><div class="cx-name">民心<i>军事建筑消耗</i></div>
+      <div class="cx-desc">兵营、箭塔等军事建筑会持续消耗民心；民心不足时训练速度下降、箭塔会哑火。</div></div>
+      <div class="cx-row"><div class="cx-name">圣泉 / 大教堂<i>产出</i></div>
+      <div class="cx-desc">圣泉提供少量民心，大教堂提供大量民心。产出 ≥ 消耗时进入「充足」状态。</div></div>
+      <div class="cx-row"><div class="cx-name">超级武器<i>充能</i></div>
+      <div class="cx-desc">超武建筑落成即装备；冷却随民心比例变化，民心越高充能越快。</div></div>`;
+  }
+}
+function openCodex() {
+  const scr = document.getElementById('codex-screen');
+  if (!scr) return;
+  scr.hidden = false;
+  requestAnimationFrame(() => scr.classList.add('show'));
+  renderCodex('unit');
+  Sound.play('ui');
+}
+function closeCodex() {
+  const scr = document.getElementById('codex-screen');
+  if (!scr) return;
+  scr.classList.remove('show');
+  setTimeout(() => { scr.hidden = true; }, 260);
+}
 function advanceFromEnd() {
   const win = S.lastWin;
   hideEndScreen();
@@ -8102,12 +8239,10 @@ function commandAt(sx, sy) {
     return;
   }
   const n = S.selected.length;
-  const cols = Math.ceil(Math.sqrt(n));
   tutEmit('groundClick', {});
   tutEmit('moveOrder', { units: S.selected.length });
   S.selected.forEach((u, i) => {
-    const row = Math.floor(i / cols), col = i % cols;
-    const ox = (col - (cols - 1) / 2) * .8, oy = (row - (cols - 1) / 2) * .8;
+    const { ox, oy } = formationOffset(i);
     orderMove(u, clamp(w.x + ox, .4, MAP - .4), clamp(w.y + oy, .4, MAP - .4));
   });
   Voice.play('move', S.selected[0]);
@@ -8148,10 +8283,8 @@ function attackMoveAt(sx, sy) {
   }
   const w = screenToWorld(sx, sy);
   const n = S.selected.length;
-  const cols = Math.ceil(Math.sqrt(n));
   S.selected.forEach((u, i) => {
-    const row = Math.floor(i / cols), col = i % cols;
-    const ox = (col - (cols - 1) / 2) * .8, oy = (row - (cols - 1) / 2) * .8;
+    const { ox, oy } = formationOffset(i);
     u.order = {
       type: 'attackMove',
       x: clamp(w.x + ox, .4, MAP - .4),
@@ -8179,6 +8312,12 @@ function forceAttackAt(sx, sy) {
   floatText(target.x, target.y, '强制攻击', '#e38163');
   Voice.play('attack', S.selected[0]);
   Sound.play('ui');
+}
+/* 黄金角螺旋阵位：大队人马散成扇面，不会挤成一条线互相卡位 */
+function formationOffset(i) {
+  const GA = 2.399963;                 // 黄金角
+  const r = .62 * Math.sqrt(i + .6);
+  return { ox: Math.cos(i * GA) * r, oy: Math.sin(i * GA) * r * .85 };
 }
 function stopSelected() {
   if (!S.selected.length) { clearSelection(); return; }
@@ -8440,6 +8579,13 @@ function bindUI() {
   // 抽屉自己的【收起】【隐藏】按钮 + 悬浮球
   bindPress($('#drawer-close'), () => { setDrawer(false); Sound.play('ui'); });
   bindPress($('#drawer-fold'), () => setTabsFolded(true));
+  bindPress($('#btn-codex'), () => openCodex());
+  bindPress($('#btn-codex-close'), () => closeCodex());
+  $$('#codex-tabs [data-cx]').forEach(t => t.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    $$('#codex-tabs [data-cx]').forEach(x => x.classList.toggle('active', x === t));
+    renderCodex(t.dataset.cx); Sound.play('ui');
+  }));
   const bb = $('#box-bar');
   if (bb) bb.addEventListener('pointerdown', e => {
     const btn = e.target.closest('[data-cmd]');
