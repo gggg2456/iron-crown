@@ -336,13 +336,6 @@
               <button type="button" data-inf="8">8</button>
             </div>
           </div>
-          <div class="cfg-row"><span>阵营</span>
-            <div class="cfg-options" id="sk-faction">
-              <button type="button" data-faction="rose" class="active">赤蔷薇 · 天火</button>
-              <button type="button" data-faction="pine">青杉 · 雷霆</button>
-              <button type="button" data-faction="raven">黑鸦 · 瘟疫</button>
-            </div>
-          </div>
           <div class="cfg-row"><span>地图</span>
             <div class="cfg-options" id="sk-map">
               <button type="button" data-map="random" class="active">随机</button>
@@ -353,9 +346,6 @@
               <button type="button" data-map="throne">王座</button>
             </div>
           </div>
-          <button class="cfg-toggle active" id="sk-super" type="button">
-            <b>超级武器</b><span>天火 · 雷霆 · 瘟疫</span>
-          </button>
           <div class="cfg-row cfg-slots-head"><span>阵营分配</span>
             <div class="cfg-options" id="sk-presets">
               <button type="button" data-preset="1v1" class="active">1v1</button>
@@ -371,17 +361,9 @@
           </div>
           <div class="slot-table" id="slot-table"></div>
           <p class="cfg-hint cfg-slot-hint" id="slot-hint">至少 1 个玩家、至少 2 个不同队伍编号；空槽位的队伍编号记为 null。</p>
-          <p class="cfg-hint">资金与初始部队双方相同；关闭超级武器后双方都无法建造 T3 超武建筑。</p>
+          <p class="cfg-hint">资金与初始部队双方相同；每个电脑/空槽位可单独设置 AI 难度（空槽位不参战）。</p>
         </div>
 
-        <div class="difficulty">
-          <button class="diff-option" data-diff="squire"><b>侍从</b><span>轻松经营</span></button>
-          <button class="diff-option active" data-diff="knight"><b>骑士</b><span>标准战役</span></button>
-          <button class="diff-option" data-diff="king"><b>国王</b><span>严酷围城</span></button>
-        </div>
-        <button id="ally-toggle" class="ally-toggle" type="button">
-          <b>青杉盟军</b><span>AI 队友 · 自行出兵 · 共享视野</span>
-        </button>
 
         <button id="btn-codex" class="btn ghost codex-btn" type="button">图 鉴 · 兵种 / 建筑 / 地形</button>
         <button id="btn-start" class="start-btn">

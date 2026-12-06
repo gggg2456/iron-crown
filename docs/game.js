@@ -28,10 +28,10 @@ const CAMPAIGN_GOLD = 1200;
 // 每个槽位：{ owner: 'player'|'ai'|'empty', faction, team }，最多 4 个，可 JSON 序列化。
 function defaultSlots(playerFaction) {
   return [
-    { owner: 'player', faction: playerFaction || 'rose', team: 1 },
-    { owner: 'ai', faction: 'raven', team: 2 },
-    { owner: 'empty', faction: 'raven', team: null },
-    { owner: 'empty', faction: 'raven', team: null }
+    { owner: 'player', faction: playerFaction || 'rose', team: 1, difficulty: 'knight' },
+    { owner: 'ai', faction: 'raven', team: 2, difficulty: 'knight' },
+    { owner: 'empty', faction: 'raven', team: null, difficulty: 'knight' },
+    { owner: 'empty', faction: 'raven', team: null, difficulty: 'knight' }
   ];
 }
 function slotTeams() {
@@ -52,22 +52,22 @@ function validateSlots(slots) {
 }
 const SLOT_PRESETS = {
   '1v1': [
-    { owner: 'player', faction: 'rose', team: 1 },
-    { owner: 'ai', faction: 'raven', team: 2 },
-    { owner: 'empty', faction: 'raven', team: null },
-    { owner: 'empty', faction: 'raven', team: null }
+    { owner: 'player', faction: 'rose', team: 1, difficulty: 'knight' },
+    { owner: 'ai', faction: 'raven', team: 2, difficulty: 'knight' },
+    { owner: 'empty', faction: 'raven', team: null, difficulty: 'knight' },
+    { owner: 'empty', faction: 'raven', team: null, difficulty: 'knight' }
   ],
   '1v2': [
-    { owner: 'player', faction: 'rose', team: 1 },
-    { owner: 'ai', faction: 'raven', team: 2 },
-    { owner: 'ai', faction: 'raven', team: 2 },
-    { owner: 'empty', faction: 'raven', team: null }
+    { owner: 'player', faction: 'rose', team: 1, difficulty: 'knight' },
+    { owner: 'ai', faction: 'raven', team: 2, difficulty: 'knight' },
+    { owner: 'ai', faction: 'raven', team: 2, difficulty: 'knight' },
+    { owner: 'empty', faction: 'raven', team: null, difficulty: 'knight' }
   ],
   '2v2': [
-    { owner: 'player', faction: 'rose', team: 1 },
-    { owner: 'ai', faction: 'raven', team: 2 },
-    { owner: 'ai', faction: 'raven', team: 2 },
-    { owner: 'ai', faction: 'pine', team: 1 }
+    { owner: 'player', faction: 'rose', team: 1, difficulty: 'knight' },
+    { owner: 'ai', faction: 'raven', team: 2, difficulty: 'knight' },
+    { owner: 'ai', faction: 'raven', team: 2, difficulty: 'knight' },
+    { owner: 'ai', faction: 'pine', team: 1, difficulty: 'knight' }
   ]
 };
 function playerTeamOf(slots) {
@@ -97,6 +97,7 @@ function activePreset() {
     const want = SLOT_PRESETS[name];
     if (want.every((w, i) => {
       const a = S.slots[i];
+      // 仅比较控制方/阵营/队伍：难度是每槽独立设置，不参与预设匹配
       return a && a.owner === w.owner && a.faction === w.faction
         && (w.team === null ? a.team === null : a.team === w.team);
     })) return name;
@@ -115,7 +116,7 @@ function renderSlotTable() {
   if (!host) return;
   if (!S.slots || S.slots.length !== 4) S.slots = defaultSlots(S.faction);
   const pt = playerTeamOf(S.slots);
-  host.innerHTML = '<div class="slot-row head"><span class="slot-no">槽位</span><span>控制方</span><span>阵营</span><span>队伍</span></div>';
+  host.innerHTML = '<div class="slot-row head"><span class="slot-no">槽位</span><span>控制方</span><span>阵营</span><span>队伍</span><span>AI难度</span></div>';
   S.slots.forEach((slot, i) => {
     const row = document.createElement('div');
     const feel = slot.owner === 'empty' ? 'is-empty' : slot.owner === 'player' ? 'is-player'
@@ -147,6 +148,11 @@ function renderSlotTable() {
     }));
     row.appendChild(picker(Object.keys(FACTIONS).map(k => [k, FACTIONS[k].name]), slot.faction, v => {
       slot.faction = v;
+      if (slot.owner === 'player') {
+        if (!S.skirmish) S.skirmish = { gold: 2000, inf: 4, supers: true, faction: v, map: 'random' };
+        S.skirmish.faction = v;
+        updateCampaignUI();          // 右侧战旗跟随玩家阵营
+      }
       renderSlotTable();
       Sound.play('ui');
     }));
@@ -156,6 +162,12 @@ function renderSlotTable() {
         renderSlotTable();
         Sound.play('ui');
       }, slot.owner === 'empty'));
+    // AI 难度：玩家槽禁用；电脑/空槽可选（默认骑士）
+    row.appendChild(picker(
+      [['squire', '侍从'], ['knight', '骑士'], ['king', '国王']],
+      slot.difficulty || 'knight',
+      v => { slot.difficulty = v; Sound.play('ui'); },
+      slot.owner === 'player'));
     host.appendChild(row);
   });
   const issues = rosterIssues(S.slots);
@@ -2211,10 +2223,10 @@ function resetWorld() {
       && (!S.allyEnabled || Math.hypot(s.x - S.allySite.x, s.y - S.allySite.y) > 12));
     S.secondSite = choices.length ? choices[Math.floor(Math.random() * choices.length)]
       : (ENEMY_SITES.find(s => Math.hypot(s.x - S.enemySite.x, s.y - S.enemySite.y) > 12) || ENEMY_SITES[0]);
-    S.aiSecond = new AIPlayer({ slot: 2, team: ENEMY, ai2: true, kind: 'second', teamId: 3 });
+    S.aiSecond = new AIPlayer({ slot: 2, team: ENEMY, ai2: true, kind: 'second', teamId: 3, difficulty: 'knight' });
   }
   S.enemyMods = { ...L.mods };
-  S.wave = { n: 0, timer: Math.max(30, DIFFS[S.diffKey].first + L.firstAdd) };
+  S.wave = { n: 0, timer: Math.max(30, enemyWaveDiff().first + L.firstAdd) };
   // 战术模式下，两个敌对 AI 强制不同阵营：一攻一守 / 一正一奇
   if (S.run === 'skirmish' && S.aiPersonality === 'smart') {
     const pt = playerTeamOf(S.slots);
@@ -2238,26 +2250,26 @@ function resetWorld() {
     S.slots.forEach((slot, idx) => {
       if (!slot || slot.owner !== 'ai') return;
       if (slot.team === pt) {
-        S.aiAlly = new AIPlayer({ slot: idx, team: ALLY, kind: 'ally', teamId: slot.team, faction: slot.faction });
+        S.aiAlly = new AIPlayer({ slot: idx, team: ALLY, kind: 'ally', teamId: slot.team, faction: slot.faction, difficulty: slot.difficulty });
         slot.ai = S.aiAlly;
       } else if (hostile++ === 0) {
-        S.aiPrimary = new AIPlayer({ slot: idx, team: ENEMY, kind: 'primary', teamId: slot.team, faction: slot.faction });
+        S.aiPrimary = new AIPlayer({ slot: idx, team: ENEMY, kind: 'primary', teamId: slot.team, faction: slot.faction, difficulty: slot.difficulty });
         slot.ai = S.aiPrimary;
       } else {
-        S.aiSecond = new AIPlayer({ slot: idx, team: ENEMY, ai2: true, kind: 'second', teamId: slot.team, faction: slot.faction });
+        S.aiSecond = new AIPlayer({ slot: idx, team: ENEMY, ai2: true, kind: 'second', teamId: slot.team, faction: slot.faction, difficulty: slot.difficulty });
         slot.ai = S.aiSecond;
       }
     });
     S.allyEnabled = !!S.aiAlly;
   } else {
-    S.aiPrimary = new AIPlayer({ slot: 1, team: ENEMY, kind: 'primary', faction: (S.slots[1] && S.slots[1].faction) || 'raven' });
+    S.aiPrimary = new AIPlayer({ slot: 1, team: ENEMY, kind: 'primary', faction: (S.slots[1] && S.slots[1].faction) || 'raven', difficulty: (S.slots[1] && S.slots[1].difficulty) || 'knight' });
     S.slots[1].ai = S.aiPrimary;
     if (S.allyEnabled) {
       S.aiAlly = new AIPlayer({ slot: 3, team: ALLY, kind: 'ally' });
       S.slots[3].ai = S.aiAlly;
     }
   }
-  if (!S.aiPrimary) S.aiPrimary = new AIPlayer({ slot: -1, team: ENEMY, kind: 'primary' });
+  if (!S.aiPrimary) S.aiPrimary = new AIPlayer({ slot: -1, team: ENEMY, kind: 'primary', difficulty: 'knight' });
   S.aiPrimary.super = (S.run === 'skirmish' && S.supersEnabled)
     ? (S.aiPersonality === 'smart'
       ? { key: (FACTIONS[S.aiPrimary.faction] || FACTIONS.raven).super, timer: 90, built: false }
@@ -4571,7 +4583,7 @@ function enemyRaidTarget(kind, sample) {
   return anyB[0] || null;
 }
 function launchWaveSmart() {
-  const diff = DIFFS[S.diffKey];
+  const diff = enemyWaveDiff();
   const L = currentLevel();
   const ai = (S.aiPrimary && S.aiPrimary.prof) ? S.aiPrimary : null;
   const prof = ai ? ai.prof : AI_PROFILES.raven;
@@ -4635,11 +4647,22 @@ function launchWaveSmart() {
   toast(`${who} 第 ${S.wave.n} 波：${size} 名敌军（${prof.label}）`, 'warn', 'shield');
   S.wave.timer = Math.max(18, Math.round((diff.every + (L.everyAdd || 0)) * prof.waveEvery - S.wave.n * 1.5));
 }
+/* 敌方波次强度取敌方 AI 槽里的最高难度（单 AI 时等价于它自己的难度） */
+function enemyWaveDiff() {
+  let best = null, bestKey = S.diffKey;
+  for (const sl of (S.slots || [])) {
+    if (!sl || sl.owner !== 'ai') continue;
+    if (playerTeamOf(S.slots) === sl.team) continue;    // 盟友不算
+    const d = DIFFS[sl.difficulty] || DIFFS.knight;
+    if (!best || d.first < best.first) { best = d; bestKey = sl.difficulty; }
+  }
+  return DIFFS[bestKey] || DIFFS.knight;
+}
 function launchWave() {
   if (tutStandalone()) return;
   if (S.mode !== 'playing') return;
   if (S.aiPersonality === 'smart') return launchWaveSmart();
-  const diff = DIFFS[S.diffKey];
+  const diff = enemyWaveDiff();
   const L = currentLevel();
   const keep = S.buildings.find(b => b.team === ENEMY && b.type === 'keep');
   if (!keep) { S.wave.timer = 3; return; }
@@ -4695,6 +4718,9 @@ class AIPlayer {
     this.kind = opts.kind || 'primary';  // primary | second | ally
     this.teamId = (opts.teamId === undefined) ? 2 : opts.teamId;
     this.faction = opts.faction || 'raven';
+    // 每个指挥官自己的难度（侍从/骑士/国王），不再读全局 S.diffKey
+    this.diffKey = DIFFS[opts.difficulty] ? opts.difficulty : 'knight';
+    this.diff = DIFFS[this.diffKey];
     // 只有遭遇战 + smart 开关才启用性格，经典模式 prof 恒为 null
     this.prof = (S.run === 'skirmish' && S.aiPersonality === 'smart') ? (AI_PROFILES[this.faction] || null) : null;
     this.enabled = opts.enabled !== false;
@@ -4737,7 +4763,7 @@ class AIPlayer {
   }
   updatePrimary(dt) {
     if (this.prof) return this.updateSmart(dt);
-    const diff = DIFFS[S.diffKey];
+    const diff = this.diff;
     const L = currentLevel();
     this.buildRetry -= dt;
     if (this.buildRetry <= 0) {
@@ -4749,7 +4775,8 @@ class AIPlayer {
     this.nextTrain -= dt;
     if (this.nextTrain <= 0) {
       this.nextTrain = diff.train * (L.trainMul || 1) * rnd(.85, 1.2) * AI_PACE.trainMul;
-      if (this.allTeamUnits().length < diff.max + (L.extra || 0)) {
+      // 用「本指挥官自己的兵」判定上限：多 AI 共用队伍时，难度差异才不会被平均掉
+      if (this.units().length < diff.max + (L.extra || 0)) {
         const base = this.structures('barracks');
         if (base) {
           const type = pickEnemyType(Math.random());
@@ -4805,7 +4832,7 @@ class AIPlayer {
   }
   updateSmart(dt) {
     const prof = this.prof;
-    const diff = DIFFS[S.diffKey];
+    const diff = this.diff;
     this.buildRetry -= dt;
     if (this.buildRetry <= 0) {
       this.buildRetry = 3;
@@ -4902,7 +4929,7 @@ class AIPlayer {
   /* ---- offence ---------------------------------------------------------- */
   assault() {
     if (tutStandalone()) return;
-    const diff = DIFFS[S.diffKey];
+    const diff = this.diff;
     const target = S.buildings.find(b => b.team === PLAYER && b.type === 'keep' && b.hp > 0)
       || S.units.find(u => u.team === PLAYER && u.hp > 0 && !u.garrisoned);
     if (!target) { this.attackTimer = 8; return; }
@@ -5087,11 +5114,17 @@ class AIPlayer {
     if (!keep) return;
     this.nextSpawn -= dt;
     if (this.nextSpawn <= 0) {
-      this.nextSpawn = Math.max(14, 22 - S.campaignLevel * 1.5);
+      // 第二军团也按自己的难度走：国王更快更多，侍从更慢更少
+      const dk = this.diffKey;
+      const baseEvery = Math.max(14, 22 - S.campaignLevel * 1.5);
+      const mul = dk === 'king' ? .72 : dk === 'squire' ? 1.35 : 1;
+      this.nextSpawn = Math.max(10, baseEvery * mul);
       const pool = S.campaignLevel >= 4
         ? ['swordsman', 'archer', 'crossbowman', 'knight']
         : ['spearman', 'swordsman', 'archer'];
-      const count = 2 + Math.min(2, Math.floor(S.campaignLevel / 3));
+      let count = 2 + Math.min(2, Math.floor(S.campaignLevel / 3));
+      if (dk === 'king') count += 1;
+      else if (dk === 'squire') count = Math.max(1, count - 1);
       for (let i = 0; i < count; i++) {
         const p = spawnPointFor(keep);
         const u = addUnit(pool[Math.floor(Math.random() * pool.length)], ENEMY, p.x + rnd(-1, 1), p.y + rnd(-.5, .5));
@@ -9234,9 +9267,10 @@ function startGame() {
   S.startedAt = performance.now();     // 触屏上「开始」那一下的合成 click 会落到战场 UI 上
   Sound.init(); Sound.play('horn');
   clearToasts();
-  S.diffKey = $$('.diff-option').find(b => b.classList.contains('active'))?.dataset.diff || S.diffKey;
-  const allyToggle = $('#ally-toggle');
-  S.allyEnabled = allyToggle ? allyToggle.classList.contains('active') : params.get('ally') === '1';
+  // 全局难度已移除：改用每槽位难度；S.diffKey 仅作战役/兜底
+  S.diffKey = S.diffKey || 'knight';
+  S.allyEnabled = (S.slots || []).some(sl => sl && sl.owner === 'ai'
+    && sl.team === playerTeamOf(S.slots));
   const modeTab = $$('#mode-tabs .mode-tab').find(b => b.classList.contains('active'));
   // 菜单里已没有「教学」页签；URL ?mode=tutorial 仍要在 autostart 时生效（自动化与回归用）
   const modeSel = modeTab ? modeTab.dataset.mode : (S.tutorial ? 'tutorial' : 'campaign');
@@ -9258,13 +9292,13 @@ function startGame() {
     const gb = $$('#sk-gold button').find(b => b.classList.contains('active'));
     const ib = $$('#sk-inf button').find(b => b.classList.contains('active'));
     const st = $('#sk-super');
-    const fb = $$('#sk-faction button').find(b => b.classList.contains('active'));
+    const ps = (S.slots || []).find(sl => sl && sl.owner === 'player');
     const mb = $$('#sk-map button').find(b => b.classList.contains('active'));
     S.skirmish = {
       gold: gb ? parseInt(gb.dataset.gold, 10) : 2000,
       inf: ib ? parseInt(ib.dataset.inf, 10) : 4,
-      supers: st ? st.classList.contains('active') : true,
-      faction: fb ? fb.dataset.faction : 'rose',
+      supers: st ? st.classList.contains('active') : true,   // 无开关时默认启用
+      faction: (ps && ps.faction) || 'rose',
       map: mb ? mb.dataset.map : 'random'
     };
   } else S.skirmish = null;
@@ -9424,6 +9458,7 @@ window.IronCrown = {
     intensity: (k) => Music.setIntensity(k)
   },
   hitTarget: (t, amount, src) => damage(t, amount, src),
+  renderSlots: () => { try { renderSlotTable(); return 'ok'; } catch (e) { return 'ERR ' + e.message; } },
   tutDebug: () => { const st = tutSteps()[S.tutStep]; let done = null, err = null;
     try { done = tutStepDone(st); } catch (e) { err = String(e); }
     return { step: S.tutStep, id: st && st.id, kills: S.tutKills || 0,

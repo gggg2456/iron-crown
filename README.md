@@ -15,6 +15,19 @@
 - `gate_mvp.py`：真实钩子累计（击杀 3 / 建筑伤害 200 / 采集 500）→ 结算三卡显示 3/200/500、财阀高亮 → 下一局归零。
 - `gate_music_fallback.py`：peace → battle →（敌人移远，对局继续）→ peace，连续 3 轮切换稳定。
 
+## v2.7.0 遭遇战设置重构：每槽位 AI 难度
+
+| 项 | 变化 |
+| --- | --- |
+| 全局难度 | **删除** `.difficulty` 按钮组；`S.diffKey` 仅作战役兜底 |
+| 槽位表 | 4 列 → **5 列**（槽位/控制方/阵营/队伍/**AI难度**） |
+| 难度列规则 | 玩家槽 `disabled`；电脑/空槽可选 侍从/骑士/国王，默认骑士 |
+| 数据 | 每槽 `difficulty`；`AIPlayer.diffKey/diff` 独立生效，`updateSecond` 也按难度缩放 |
+| 波次 | `enemyWaveDiff()` 取敌方 AI 槽最高难度 |
+| 全局控件 | 删除 `#sk-faction`、`#sk-super`、`#ally-toggle`；玩家阵营/超武/盟军改由槽位推导 |
+
+验收：`gate_slots.py`（DOM 无残留、5 列、玩家禁用、国王 train 13/max 22 vs 侍从 19/14、38s 实测 6:5）、基线零漂移。
+
 ## v2.6.0 结算头衔 / 图鉴 / AI 攻城 / 阵型
 
 - **结算 MVP**：`renderMvp()` 渲染三张卡（击杀王 / 拆迁办 / 财阀），本局最高项高亮

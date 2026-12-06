@@ -1454,3 +1454,12 @@ body.touch-ui #kill-feed { top: 46px; right: 8px; max-width: 70vw; }
   .codex-body { max-height: 44vh; }
   .codex-tabs button { font-size: 11px; padding: 7px 0; }
 }
+
+
+/* ===== v2.7.0 槽位表：新增 AI 难度列 ===== */
+.slot-row { grid-template-columns: 42px 1fr 1fr 52px 1fr !important; }
+.slot-row select:disabled { opacity: .32; cursor: not-allowed; }
+@media (max-width: 560px) {
+  .slot-row { grid-template-columns: 28px 1fr 1fr 38px 1fr !important; }
+  .slot-row select { font-size: 9px; padding: 3px 2px; }
+}
