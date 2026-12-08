@@ -1463,3 +1463,61 @@ body.touch-ui #kill-feed { top: 46px; right: 8px; max-width: 70vw; }
   .slot-row { grid-template-columns: 28px 1fr 1fr 38px 1fr !important; }
   .slot-row select { font-size: 9px; padding: 3px 2px; }
 }
+
+
+/* ===== v2.8.0 悬浮指令条：贴右缘、常驻 ===== */
+#box-bar {
+  position: fixed !important;
+  right: 8px; left: auto !important; top: 38% !important;
+  transform: none !important;
+  flex-direction: column; gap: 5px; padding: 6px 5px;
+}
+#box-bar button { min-width: 46px; height: 34px; font-size: 11px; }
+#box-bar.armed { border-color: rgba(240, 209, 138, .9); box-shadow: 0 0 16px rgba(240, 209, 138, .25); }
+#box-bar.armed::before {
+  content: "连续模式"; position: absolute; top: -16px; right: 0;
+  font-size: 9px; letter-spacing: .08em; color: #f0d8a4;
+}
+
+/* ===== v2.8.0 教程折叠 + 常驻任务条 ===== */
+.tut-task {
+  position: fixed; left: 0; right: 0; top: 42px; z-index: 40;
+  display: flex; align-items: center; gap: 8px;
+  padding: 3px 10px; font-size: 10px; letter-spacing: .02em;
+  color: #e8d6a8; background: linear-gradient(180deg, rgba(10,12,10,.82), rgba(10,12,10,.42));
+  border-bottom: 1px solid rgba(213,179,110,.18);
+  pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tut-task[hidden] { display: none; }
+.tut-task i { font-style: normal; font-family: var(--font-en); font-size: 9px; color: #a2885f; flex: none; }
+.tut-task span { overflow: hidden; text-overflow: ellipsis; }
+
+body.touch-ui .tutorial-panel.is-collapsed {
+  left: auto; right: 8px; top: 72px; width: min(76vw, 300px);
+  max-height: none; padding: 6px 8px; font-size: 11px;
+}
+.tut-mini { display: flex; align-items: center; gap: 8px; }
+.tut-mini b { font-family: var(--font-display); font-size: 11px; color: #f0d8a4; flex: none; }
+.tut-mini span { flex: 1; color: #cbb68f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tut-mini-btn {
+  flex: none; height: 24px; padding: 0 8px; border-radius: 3px;
+  border: 1px solid rgba(213,179,110,.4); background: rgba(0,0,0,.35);
+  color: #d8c090; font-size: 10px; pointer-events: auto;
+}
+body.touch-ui .tutorial-panel { pointer-events: auto; }
+body.touch-ui .tut-task { top: 44px; }
+
+/* ===== v2.8.0 横屏修复 ===== */
+@media (orientation: landscape) and (max-height: 540px) {
+  #story-screen .modal, #codex-screen .modal, #pause-screen .modal, #end-screen .modal {
+    max-height: 94vh; overflow-y: auto; padding: 10px 14px;
+  }
+  #story-screen h2, #codex-screen h2, #end-screen h2 { font-size: 20px; }
+  .brief-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
+  .bp-frame { width: 64px !important; aspect-ratio: 1 !important; }
+  .brief-portrait { flex-direction: row !important; align-items: center !important; }
+  .codex-body { max-height: 42vh; }
+  #start-screen .start-inner { max-height: 96vh; overflow-y: auto; padding: 8px 0 78px; }
+  #btn-start { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 80; height: 46px; }
+  body.touch-ui .tutorial-panel { top: 40px; max-height: 60vh; }
+}

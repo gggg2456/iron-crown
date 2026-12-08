@@ -1155,16 +1155,40 @@ function currentLevel() {
   return LEVELS[S.campaignLevel] || LEVELS[0];
 }
 function isUnlocked(key) { return S.unlocked.has(key); }
+/* 主线科技树：按章节累计解锁（遭遇战仍全解锁） */
+const CHAPTER_TECHS = [
+  { b: ['keep', 'house', 'barracks', 'tower'], u: ['peasant', 'spearman', 'swordsman'] },
+  { b: ['fountain', 'workshop', 'market', 'wall'], u: ['archer', 'crossbowman', 'baseVehicle', 'ram'] },
+  { b: ['cathedral', 'armory'], u: ['knight', 'priest', 'halberdier'] },
+  { b: ['ballista', 'watchtower', 'mill', 'forge'], u: ['catapult', 'scorpion', 'spy', 'dog'] },
+  { b: ['sunAltar', 'stormSpire', 'plagueWell', 'drumTower'], u: ['hero', 'fanatic', 'lancer', 'javelineer'] }
+];
 function refreshUnlocked() {
   S.unlocked = new Set(BASE_UNLOCKED);
   if (S.run === 'skirmish') {
     for (const L of LEVELS) if (L.reward) S.unlocked.add(L.reward);
     return;
   }
-  for (let i = 0; i < S.campaignLevel; i++) {
-    const r = LEVELS[i] && LEVELS[i].reward;
-    if (r) S.unlocked.add(r);
+  // 战役：从第一章白名单开始，逐章累加
+  const upTo = Math.min(CHAPTER_TECHS.length - 1, S.campaignLevel || 0);
+  const set = new Set();
+  for (let i = 0; i <= upTo; i++) {
+    const ch = CHAPTER_TECHS[i];
+    for (const k of ch.b) set.add(k);
+    for (const k of ch.u) set.add(k);
   }
+  for (let i = 0; i < (S.campaignLevel || 0); i++) {
+    const r = LEVELS[i] && LEVELS[i].reward;
+    if (r) set.add(r);
+  }
+  S.unlocked = set;
+}
+function chapterUnlockAt(key) {
+  for (let i = 0; i < CHAPTER_TECHS.length; i++) {
+    const ch = CHAPTER_TECHS[i];
+    if (ch.b.includes(key) || ch.u.includes(key)) return i + 1;
+  }
+  return 0;
 }
 function trainingSpeedFor(cat) {
   let sp = 1;
@@ -1306,14 +1330,26 @@ const TUT_STEPS_CH1 = [
     assist: tutSpawnChapterWave
   },
   {
-    id: 'super',
-    text: '建起祭坛，释放一次天火，让他们记住这一天。',
-    tip: '科技页建超武建筑，落成后点右下角图标释放',
+    id: 'airstrike',
+    text: '空投已到位：点右下角天火图标，砸向敌方阵地。',
+    tip: '第一章无法自建祭坛——这一发是指挥部直接给的',
     check: () => !!S.tutSeen.superCast,
-    assist: tutPrepHeroAndSuper
+    assist: tutGrantAirstrike
   }
 ];function tutRaidersLeft() {
   return S.units.filter(u => u.team === ENEMY && u.tutRaider && u.hp > 0 && !u.dead).length;
+}
+/* 第一章：直接空投一次天火（不要求建祭坛） */
+function tutGrantAirstrike() {
+  S.supersEnabled = true;
+  S.superKey = 'fire';
+  S.superCd = 0;
+  updateSuperUI();
+  Speech.say('指挥部空投了天火坐标——点右下角图标，砸向他们！', { urgent: true });
+  toast('天火已空投：点右下角图标释放', 'warn', 'catapult');
+  Sound.play('horn');
+  const hud = document.getElementById('super-hud');
+  if (hud) hud.classList.add('ready-pulse');
 }
 function tutSpawnChapterWave() {
   const spot = tutNearBase(7.5, -3.5);
@@ -1548,6 +1584,17 @@ function tutFinish() {
   Sound.play('horn');
   endGame(true);
 }
+/* 顶部常驻一行：当前任务 */
+function renderTutTask(st) {
+  const bar = document.getElementById('tut-task');
+  if (!bar) return;
+  const show = !!S.tutorial && !!st;
+  bar.hidden = !show;
+  if (!show) return;
+  const idx = Math.min(S.tutStep + 1, tutSteps().length);
+  const short = String(st.text || '').replace(/^[①②③④⑤⑥⑦]\s*/, '');
+  bar.innerHTML = `<i>任务 ${idx}/${tutSteps().length}</i><span>${short}</span>`;
+}
 function tutDismissGuide() {
   if (!S.tutorial) return;
   S.tutorial = false;
@@ -1574,15 +1621,27 @@ function renderTutorial() {
   const st = STEPS[S.tutStep];
   const limit = (st && st.timeout) || TUT_STEP_SECONDS;
   const left = Math.max(0, Math.ceil(limit - (S.tutT || 0)));
+  const collapsed = !!S.tutCollapsed && TOUCH_UI;
+  if (collapsed) {
+    el.classList.add('is-collapsed');
+    el.innerHTML = `<div class="tut-mini"><b>当前任务</b><span>${st ? st.text : ''}</span>`
+      + `<button id="tut-expand" type="button" class="tut-mini-btn">展开</button></div>`;
+    renderTutTask(st);
+    return;
+  }
+  el.classList.remove('is-collapsed');
   const rows = STEPS.map((x, i) =>
     `<div class="tut-step ${i < S.tutStep ? 'done' : i === S.tutStep ? 'now' : ''}"><span>${i < S.tutStep ? '✔' : i + 1}</span>${x.text}</div>`).join('');
   el.innerHTML = `<b>新手教学 <i class="tut-count">${Math.min(S.tutStep + 1, total)}/${total}</i></b>`
     + rows
     + (st ? `<div class="tut-tip">${st.tip || ''}</div>` : '')
-    + `<div class="tut-foot"><span class="tut-timer">${left}s 后自动跳过</span>`
-    + `<button id="tut-skip" type="button" class="tut-skip">跳过此步</button>`
+    + `<div class="tut-foot"><span class="tut-timer">${left}s 后自动进入下一步</span>`
+    + (TOUCH_UI
+      ? `<button id="tut-collapse" type="button" class="tut-skip">收起</button>`
+      : `<button id="tut-skip" type="button" class="tut-skip">跳过此步</button>`)
     + (S.tutPlan === 'campaign' ? `<button id="tut-dismiss" type="button" class="tut-skip tut-dismiss">关闭引导</button>` : '')
     + `</div>`;
+  renderTutTask(st);
 }
 function fmtTime(s) {
   s = Math.max(0, Math.ceil(s));
@@ -2842,6 +2901,8 @@ function updateGather(u, dt) {
       const gain = Math.round(u.carrying * (1 + (S.tech.logistics ? .2 : 0)));
       const gGain = Math.round(gain * gatherFactionMul());
   S.gold += gGain; S.stats.gathered += gGain; S.mvp.gold += gGain;
+  const kp = S.buildings.find(bb => bb.team === PLAYER && bb.type === 'keep' && bb.hp > 0);
+  if (kp) floatText(kp.x, kp.y - 1.2, '+' + gGain + ' 金', '#f0d18a');
   Sound.play('coin');
       floatText(drop.x, drop.y, `+${gain}`, '#f4d37b');
       u.carrying = 0; Sound.play('coin'); updateHud(true);
@@ -3363,6 +3424,7 @@ function findSmartTarget(u, radius) {
   return best;
 }
 function orderMove(u, x, y) {
+  if (u.team === PLAYER) u.manualUntil = S.time + 6;
   u.order = { type: 'move', x, y }; u.target = null; u.gather = null; u.crateRun = null;
 }
 function orderAttack(u, target) {
@@ -4107,7 +4169,13 @@ function updateTraining(dt) {
       const u = addUnit(t.type, PLAYER, p.x, p.y);
       tutEmit('unitTrained', { type: t.type });
       u.home = { x: p.x, y: p.y };
-      if (b.rally) orderMove(u, b.rally.x + rnd(-.8, .8), b.rally.y + rnd(-.8, .8));
+      if (u.type === 'peasant') {
+        u.autoGather = true;
+        const gnode = nearestGold(u);
+        if (gnode) assignGather(u, gnode);        // 农民出厂直接上岗
+      } else if (b.rally) {
+        orderMove(u, b.rally.x + rnd(-.8, .8), b.rally.y + rnd(-.8, .8));
+      }
       if (t.type === 'hero') {
         u.lastHurt = S.time;
         floatText(p.x, p.y, '狮心英雄', '#ffd77a');
@@ -4280,6 +4348,13 @@ function goldFeedback(delta) {
   clearTimeout(goldFeedback._t);
   goldFeedback._t = setTimeout(() => chip.classList.remove('gold-hit-neg', 'gold-hit-pos'), 420);
 }
+function blockIfLocked(type, def) {
+  if (S.run !== 'campaign' || isUnlocked(type)) return false;
+  const ch = chapterUnlockAt(type);
+  toast(`${def && def.name ? def.name : type} 当前章节未解锁${ch ? `（第 ${ch} 章开放）` : ''}`, 'warn', 'scroll');
+  Sound.play('ui');
+  return true;
+}
 function queueBuilding(type) {
   if (S.mode !== 'playing' || S.paused) return;
   if (isSuperKey(type) && !factionSuperMatch(type)) {
@@ -4287,6 +4362,7 @@ function queueBuilding(type) {
     Sound.play('ui');
     return;
   }
+  if (blockIfLocked(type, B[type])) return;
   const q = S.buildQ;
   if (q.cur && q.cur.ready && q.cur.type === type) { startPlacement(type); return; }
   if (!playerHasKeep()) {
@@ -5315,6 +5391,7 @@ function update(dt) {
     if (S.wave.timer <= 0) launchWave();
   }
   updateAdaptiveMusic(dt);
+  autoGatherTick(dt);
   updateWarFx(dt);
   updateCrates(dt);
   aiCrateTick(dt);
@@ -6206,6 +6283,19 @@ function aiCrateTick(dt) {
     if (S.crateLog.length > 12) S.crateLog.shift();
   }
 }
+/* 玩家农民闲置就自动回矿（玩家手动下令后 6 秒内不接管） */
+function autoGatherTick(dt) {
+  S.autoGatherT = (S.autoGatherT || 0) - dt;
+  if (S.autoGatherT > 0) return;
+  S.autoGatherT = .8;
+  for (const u of S.units) {
+    if (u.team !== PLAYER || u.type !== 'peasant' || u.hp <= 0 || u.garrisoned) continue;
+    if (u.order) continue;                                  // 已有指令：不抢
+    if (u.manualUntil && S.time < u.manualUntil) continue;   // 玩家刚下过令
+    const gnode = nearestGold(u);
+    if (gnode) { assignGather(u, gnode); u.autoGather = true; }
+  }
+}
 /* 第一章战火：燃烧点冒火星 + 暗红天空随时间衰减；引导期敌人持续徘徊施压 */
 /* 战场状态 -> 音乐状态（0.5s 采样，切换自带淡入淡出） */
 function updateAdaptiveMusic(dt) {
@@ -6586,7 +6676,17 @@ function drawUnit(u, now) {
   if (u.garrisoned) return;
   const p = mapPos(u.x, u.y);
   ctx.save(); ctx.translate(p.x, p.y);
-  ctx.scale(u.facing, 1);
+
+  // 农民背上的金子
+  if (u.type === 'peasant' && u.carrying > 0) {
+    const bobG = Math.sin(now * 6 + u.phase) * .6;
+    ctx.fillStyle = '#7a5a1e';
+    roundRect(ctx, -7, -20 - bobG, 9, 8, 2); ctx.fill();
+    ctx.fillStyle = '#e8c76e';
+    roundRect(ctx, -6, -19 - bobG, 7, 5, 1.5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,190,.85)';
+    ctx.fillRect(-5, -18 - bobG, 2, 1.5);
+  }  ctx.scale(u.facing, 1);
   const moving = u.moving;
   const swing = moving ? Math.sin(now * 10 + u.phase) * 3.2 : Math.sin(now * 1.6 + u.phase) * 0.6;
   const bob = moving
@@ -7234,6 +7334,10 @@ function setMiniMap(open) {
   mp.classList.toggle('mini-open', !!open);
 }
 function collapseTouchPanels() { setDrawer(false); setMiniMap(false); hideCardHint(); }
+function syncBoxBarWithSelection() {
+  if (!TOUCH_UI) return;
+  if (!S.selected.length) { S.touchCmd = null; hideBoxBar(); }
+}
 
 /* 整条指令栏收起成一颗小悬浮球：把视野完全让出来 */
 function tabsFolded() { return document.body.classList.contains('tabs-collapsed'); }
@@ -7530,6 +7634,7 @@ function showCardHint(key) {
 }
 function onCard(key, ev) {
   if (S.mode !== 'playing' || S.paused) return;
+  if (S.run === 'campaign' && !isUnlocked(key)) { blockIfLocked(key, B[key] || U[key]); return; }
   if (performance.now() - (S.startedAt || 0) < 350) return;   // 开局幽灵 click
   if (key === 'super_entry') { armSuper(); return; }
   if (TECH[key]) { researchTech(key); return; }
@@ -8230,18 +8335,13 @@ function dragSelect(d) {
   announceSelection();
   if (S.selected.length) tutEmit('selectAny', {});
 }
-function showBoxBar(x1, y1, x2, y2) {
+function showBoxBar() {
   if (!TOUCH_UI) return;
   const el = document.getElementById('box-bar');
   if (!el) return;
-  const r = canvas.getBoundingClientRect();
-  const cx = r.left + (x1 + x2) / 2;
-  const top = r.top + Math.min(y1, y2) - 52;
-  el.style.left = clamp(cx, 90, innerWidth - 90) + 'px';
-  el.style.top = Math.max(56, top) + 'px';
-  el.hidden = false;
-  clearTimeout(S.boxBarTimer);
-  S.boxBarTimer = setTimeout(hideBoxBar, 5000);
+  el.hidden = false;                       // 位置由 CSS 固定在屏幕右缘
+  el.classList.toggle('armed', !!S.touchCmd);
+  clearTimeout(S.boxBarTimer);             // 不再自动消失：只由玩家主动关闭
 }
 function hideBoxBar() {
   clearTimeout(S.boxBarTimer);
@@ -8527,6 +8627,14 @@ function bindUI() {
   });
   document.getElementById('tutorial-panel')?.addEventListener('pointerdown', e => {
     if (e.target && e.target.id === 'tut-skip') { e.preventDefault(); tutSkip(); return; }
+    if (e.target && e.target.id === 'tut-collapse') {
+      e.preventDefault(); S.tutCollapsed = true; renderTutorial();
+      Sound.play('ui'); return;
+    }
+    if (e.target && e.target.id === 'tut-expand') {
+      e.preventDefault(); S.tutCollapsed = false; renderTutorial();
+      Sound.play('ui'); return;
+    }
     if (e.target && e.target.id === 'tut-dismiss') { e.preventDefault(); tutDismissGuide(); }
   });
   $$('#command-tabs .tab').forEach(tab => tab.addEventListener('click', () => {
@@ -8625,10 +8733,12 @@ function bindUI() {
     if (!btn) return;
     e.preventDefault(); e.stopPropagation();
     const k = btn.dataset.cmd;
-    if (k === 'stop') { stopSelected(); hideBoxBar(); buzz(25); return; }
-    S.touchCmd = k;                    // 'move' | 'attack'
-    hideBoxBar();
-    toast(k === 'move' ? '点地图：移动到该处' : '点地图：攻击移动到该处', '', 'sword');
+    if (k === 'stop') { stopSelected(); S.touchCmd = null; hideBoxBar(); buzz(25); return; }
+    if (k === 'cancel') { S.touchCmd = null; hideBoxBar(); Sound.play('ui'); return; }
+    if (S.touchCmd === k) { S.touchCmd = null; hideBoxBar(); Sound.play('ui'); return; }  // 再点同键=取消
+    S.touchCmd = k;                    // 'move' | 'attack'，保持到主动取消
+    showBoxBar();
+    toast(k === 'move' ? '连续走位：点地图移动，再点【移动】取消' : '连续攻击移动：点地图指定，再点【攻击】取消', '', 'sword');
     Sound.play('ui');
   }, true);
   bindPress($('#drawer-ball'), () => setTabsFolded(false));
@@ -8768,8 +8878,7 @@ function onTouchEnd(e) {
       const n = S.selected.length;
       if (n) {
         toast('已选中 ' + n + ' 个单位', '', 'sword');
-        showBoxBar(d.sx - canvas.getBoundingClientRect().left, d.sy - canvas.getBoundingClientRect().top,
-          S.mouse.x, S.mouse.y);
+        showBoxBar();
         buzz(30);
       }
       Sound.play('ui');
@@ -8801,11 +8910,10 @@ function onTouchEnd(e) {
   if (S.miniAim) { const w = screenToWorld(sx, sy); applyMiniAt(w.x, w.y); return; }
   // 框选后按下的「移动 / 攻击」：下一次点地图执行
   if (S.touchCmd && S.selected.length) {
-    const mode = S.touchCmd;
-    S.touchCmd = null;
-    hideBoxBar();
+    const mode = S.touchCmd;     // 保持模式：可以连续点地图走位
     const w = screenToWorld(sx, sy);
     runWheelCommand(mode === 'attack' ? 'attack' : 'move', w);
+    showBoxBar();
     return;
   }
   const spies = S.selected.filter(u => u.type === 'spy' && u.hp > 0 && !u.garrisoned);
@@ -9458,6 +9566,8 @@ window.IronCrown = {
     intensity: (k) => Music.setIntensity(k)
   },
   hitTarget: (t, amount, src) => damage(t, amount, src),
+  isUnlocked: (k) => isUnlocked(k),
+  tutGrant: () => { tutGrantAirstrike(); return S.superKey; },
   renderSlots: () => { try { renderSlotTable(); return 'ok'; } catch (e) { return 'ERR ' + e.message; } },
   tutDebug: () => { const st = tutSteps()[S.tutStep]; let done = null, err = null;
     try { done = tutStepDone(st); } catch (e) { err = String(e); }

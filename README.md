@@ -15,6 +15,17 @@
 - `gate_mvp.py`：真实钩子累计（击杀 3 / 建筑伤害 200 / 采集 500）→ 结算三卡显示 3/200/500、财阀高亮 → 下一局归零。
 - `gate_music_fallback.py`：peace → battle →（敌人移远，对局继续）→ peace，连续 3 轮切换稳定。
 
+## v2.8.0 经济自动化 / 移动端 UI / 战役科技树
+
+- **自动采金**：`autoGatherTick()` 每 0.8s 巡检闲置农民 → `assignGather(nearestGold)`；训练完成时农民直接上岗（跳过集结点）；玩家手动下令后 6s 内不接管
+- **集结点**：`setRally()` 已有；农民优先金矿，其它单位走 rally
+- **视听**：`drawUnit` 增加背金袋分支；交金 `floatText('+N 金')` + `Sound.play('coin')`
+- **悬浮条**：`#box-bar` 固定右缘、`S.touchCmd` 保持到主动取消 → 连续走位
+- **教程**：`S.tutCollapsed` → 小条 + `#tut-expand`；`#tut-task` 顶部常驻任务行
+- **横屏**：`@media (orientation: landscape) and (max-height: 540px)` 覆盖简报/图鉴/设置/结算
+- **科技树**：`CHAPTER_TECHS` 累计白名单；`blockIfLocked()` 拦截强造
+- **第一章空投**：`tutGrantAirstrike()` 直接给 `fire`，第 5 步 check 仍为 `superCast`
+
 ## v2.7.0 遭遇战设置重构：每槽位 AI 难度
 
 | 项 | 变化 |
