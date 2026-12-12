@@ -1561,3 +1561,47 @@ body.touch-ui .tut-task { top: 44px; }
 }
 #camp-countdown b { display: block; font-family: var(--font-en); font-size: clamp(48px, 14vw, 96px); line-height: 1; }
 #camp-countdown span { font-size: 12px; letter-spacing: .3em; color: #ffb3a0; }
+
+
+/* ===== v3.1.0 P2P 联机大厅（PC / 手机自适应） ===== */
+.net-modal { width: min(560px, 94vw); max-height: 92vh; overflow-y: auto; }
+.net-tabs { display: flex; gap: 6px; margin: 12px 0 10px; }
+.net-tabs button {
+  flex: 1; padding: 9px 0; cursor: pointer;
+  border: 1px solid rgba(213,179,110,.24); background: rgba(0,0,0,.26);
+  color: #a08861; font-family: var(--font-display); font-size: 12px; letter-spacing: .08em;
+}
+.net-tabs button.active { color: #ffe6b2; border-color: rgba(240,209,138,.7); background: rgba(70,52,20,.4); }
+.net-row { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #b8a179; margin-bottom: 8px; }
+.net-row select {
+  flex: 1; padding: 6px 8px; background: rgba(0,0,0,.4);
+  border: 1px solid rgba(213,179,110,.25); color: #d8c090; font-size: 11px;
+}
+.net-hint { font-size: 10px; color: #8d7a52; margin: 8px 0 4px; }
+.net-code {
+  width: 100%; box-sizing: border-box; min-height: 66px; max-height: 130px;
+  padding: 8px; font-family: Consolas, monospace; font-size: 10px; line-height: 1.4;
+  color: #cfe0cf; background: rgba(0,0,0,.45); border: 1px solid rgba(140,200,150,.26);
+  border-radius: 3px; resize: vertical; word-break: break-all;
+  -webkit-user-select: text; user-select: text;
+}
+.net-btns { display: flex; gap: 8px; margin: 6px 0 10px; }
+.net-btns .btn { flex: 1; min-height: 40px; }
+.net-status {
+  margin: 8px 0; padding: 7px 10px; font-size: 11px; color: #cfe0cf;
+  background: rgba(40,70,48,.35); border-left: 2px solid #6fb87f;
+}
+.net-status.bad { color: #ffb3a0; background: rgba(90,20,14,.4); border-left-color: #d0553f; }
+#net-desync {
+  position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+  background: rgba(40,4,2,.88); color: #ff8b72; text-align: center; padding: 20px;
+}
+#net-desync b { font-family: var(--font-display); font-size: clamp(18px, 5vw, 28px); letter-spacing: .12em; }
+#net-desync span { font-family: var(--font-en); font-size: 12px; color: #ffb3a0; }
+@media (max-width: 760px) {
+  .net-modal { width: 96vw; padding: 14px; }
+  .net-code { min-height: 84px; font-size: 11px; }
+  .net-btns .btn { min-height: 46px; font-size: 13px; }
+  .net-hint { font-size: 11px; }
+}

@@ -33,8 +33,10 @@ function makeRng(seed) {
 let simRng = makeRng(0xC0FFEE);
 let visRng = makeRng(0xBEEF11);
 let __rngMode = 'vis';
+let __rngStream = null;      // 某个指挥官独占的随机流（AI 之间互不抢流）
 const __origRandom = Math.random.bind(Math);
 Math.random = function () {
+  if (__rngStream) return __rngStream.next();
   return __rngMode === 'sim' ? simRng.next() : visRng.next();
 };
 function seedRngs(seed) {
@@ -2485,6 +2487,224 @@ function resetWorld() {
   paintMap();
   updateHud(true);
 }
+/* ===== P2P 联机（第一阶段：手动信令 + Lockstep） ===== */
+let NET_DELAY = 3;            // 输入缓冲：指令提前 N tick 下发（房主下发，双方一致）
+const NET_DIGEST_EVERY = 100; // 每 100 tick 交换一次状态摘要
+const Net = {
+  online: false, applying: false, id: 1, pc: null, dc: null, role: null,
+  tick: 0, pending: [], inbox: {}, seq: 0, peerDigest: {},
+  send(o) { try { if (this.dc && this.dc.readyState === 'open') { this.dc.send(JSON.stringify(o)); this.sent = (this.sent || 0) + 1; } } catch (_) {} },
+  encode(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); },
+  decode(str) { return JSON.parse(decodeURIComponent(escape(atob(String(str).trim())))); },
+  makePc() {
+    const pc = new RTCPeerConnection({ iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ] });
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') netStatus('连接中断：' + pc.connectionState, true);
+    };
+    return pc;
+  },
+  waitIce(pc) {
+    return new Promise(res => {
+      if (pc.iceGatheringState === 'complete') return res();
+      const done = () => { pc.removeEventListener('icegatheringstatechange', chk); res(); };
+      const chk = () => { if (pc.iceGatheringState === 'complete') done(); };
+      pc.addEventListener('icegatheringstatechange', chk);
+      setTimeout(done, 3000);
+    });
+  },
+  setupDc(dc) {
+    this.dc = dc;
+    dc.onopen = () => {
+      this.online = true;
+      this.send({ type: 'hello', id: this.id, delay: NET_DELAY, host: this.role === 'host' });
+      netStatus('已连接（P2P）', false);
+      Sound.play('built');
+      startOnlineMatch();
+    };
+    dc.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+      if (m.type === 'hello') {
+        if (m.id === this.id) this.id = this.id === 1 ? 2 : 1;
+        // 房主下发输入延迟，双方必须一致，否则帧不同步
+        if (!m.host && m.delay) { NET_DELAY = m.delay; toast('输入延迟 ' + NET_DELAY + ' tick', '', 'shield'); }
+      }
+      else if (m.type === 'input') {
+        this.recv = (this.recv || 0) + 1;
+        this.peerTick = Math.max(this.peerTick || 0, m.senderTick || 0);
+        (this.inbox[m.t] = this.inbox[m.t] || []).push(...(m.cmds || []));
+      }
+      else if (m.type === 'digest') { this.onPeerDigest(m); }
+      else if (m.type === 'bye') netStatus('对手已断开', true);
+    };
+    dc.onclose = () => { this.online = false; netStatus('连接已关闭', true); };
+  },
+  async createOffer() {
+    this.role = 'host'; this.id = 1;
+    this.pc = this.makePc();
+    this.setupDc(this.pc.createDataChannel('ic'));
+    await this.pc.setLocalDescription(await this.pc.createOffer());
+    await this.waitIce(this.pc);
+    return this.encode({ t: 'offer', sdp: this.pc.localDescription.sdp });
+  },
+  async acceptOffer(code) {
+    this.role = 'guest'; this.id = 2;
+    this.pc = this.makePc();
+    this.pc.ondatachannel = ev => this.setupDc(ev.channel);
+    const obj = this.decode(code);
+    await this.pc.setRemoteDescription({ type: 'offer', sdp: obj.sdp });
+    await this.pc.setLocalDescription(await this.pc.createAnswer());
+    await this.waitIce(this.pc);
+    return this.encode({ t: 'answer', sdp: this.pc.localDescription.sdp });
+  },
+  async acceptAnswer(code) {
+    const obj = this.decode(code);
+    await this.pc.setRemoteDescription({ type: 'answer', sdp: obj.sdp });
+    return true;
+  },
+  /* 本地指令：入队并延后执行 */
+  issue(cmd) {
+    if (!this.online) return false;
+    cmd.p = this.id; cmd.s = ++this.seq; cmd.t = this.tick + NET_DELAY;
+    this.pending.push(cmd);
+    return true;
+  },
+  /* 每个 tick：发包 + 屏障 + 执行 */
+  step() {
+    if (!this.online) return false;
+    const t = this.tick;
+    // 1) 发出本段指令（带真实 senderTick；空则心跳）
+    const out = this.pending.filter(c => c.t === t + NET_DELAY);
+    this.pending = this.pending.filter(c => c.t > t + NET_DELAY);
+    this.send({ type: 'input', senderTick: t, t: t + NET_DELAY, cmds: out });
+
+    // 2) 时间锁（行军营帐）：本地不得比对手快过 NET_DELAY
+    //    对手只有跑到 (T - NET_DELAY) 时才会发出 T 的指令包
+    if (t >= NET_DELAY) {
+      const need = t - NET_DELAY;
+      if ((this.peerTick || 0) < need) {
+        this.stall = (this.stall || 0) + 1;
+        if (this.stall > 30) netStatus('等待对手…（本端 t=' + t + ' 对端 t=' + (this.peerTick || 0) + '）', false);
+        return false;
+      }
+    }
+    // 首段允许空跑（双方首包都发往 t+delay）
+    if (t < NET_DELAY && !(t in this.inbox)) this.inbox[t] = [];
+    if (!(t in this.inbox)) {
+      this.stall = (this.stall || 0) + 1;
+      if (this.stall > 30) netStatus('等待对手指令包…（tick ' + t + '）', false);
+      return false;
+    }
+    this.stall = 0;
+    const peer = this.inbox[t].filter(c => c.p !== this.id);
+    delete this.inbox[t];
+    const mine = (this.execQueue && this.execQueue[t]) || [];
+    if (this.execQueue) delete this.execQueue[t];
+    // 两端必须是同一个集合、同一个顺序
+    const all = [...peer, ...mine].sort((a, b) => (a.p - b.p) || (a.s - b.s));
+    for (const c of all) applyNetCmd(c);
+    try { update(TICK); } catch (e) { console.warn('[NET] update error', e && e.message); }
+    this.tick++;
+    // 3) digest 对账
+    if (this.tick % NET_DIGEST_EVERY === 0) {
+      const d = (window.IronCrown && IronCrown.digest) ? IronCrown.digest() : { hash: 'n/a' };
+      this.send({ type: 'digest', t: this.tick, hash: d.hash });
+      (this.log = this.log || {})[this.tick] = d.hash;
+      this.checkDigest(this.tick, d.hash);
+    }
+    return true;
+  },
+  execQueue: {},
+  /* 本地指令在 T 被自己执行：登记到 execQueue[T] */
+  stageLocal(cmd) { (this.execQueue[cmd.t] = this.execQueue[cmd.t] || []).push(cmd); },
+  checkDigest(t, mine) {
+    this.peerDigest[t] = this.peerDigest[t] || { mine };
+    this.peerDigest[t].mine = mine;
+    const peer = this.peerDigest[t].peer;
+    if (peer && peer !== mine) netDesync(t, mine, peer);
+  },
+  onPeerDigest(m) {
+    const slot = this.peerDigest[m.t] = this.peerDigest[m.t] || {};
+    slot.peer = m.hash;
+    if (slot.mine && slot.mine !== m.hash) netDesync(m.t, slot.mine, m.hash);
+    console.log('[NET] digest tick', m.t, 'local', slot.mine || '(pending)', 'peer', m.hash,
+      slot.mine === m.hash ? 'EQUAL' : 'DIFF');
+  },
+  reset() { this.online = false; this.tick = 0; this.pending = []; this.inbox = {}; this.execQueue = {}; this.seq = 0; this.peerDigest = {}; }
+};
+window.__net = Net;
+
+function netStatus(msg, bad) {
+  const el = document.getElementById('net-status');
+  if (!el) return;
+  el.hidden = !msg;
+  el.textContent = msg || '';
+  el.classList.toggle('bad', !!bad);
+}
+function netDesync(t, mine, peer) {
+  S.paused = true;
+  Net.online = false;
+  const el = document.getElementById('net-desync');
+  if (el) {
+    el.hidden = false;
+    el.innerHTML = `<b>联机不同步！请重新开局</b><span>tick ${t} · 本端 ${mine} · 对端 ${peer}</span>`;
+  }
+  console.error('[NET] DESYNC at tick', t, 'local', mine, 'peer', peer);
+}
+/* 执行远端指令（applying 期间原函数不再二次入队） */
+function applyNetCmd(cmd) {
+  Net.applying = true;
+  try {
+    if (cmd.a === 'move') {
+      S.selected = selUnitsByIds(cmd.ids);
+      runWheelCommand('move', { x: cmd.x, y: cmd.y });
+    } else if (cmd.a === 'attack') {
+      S.selected = selUnitsByIds(cmd.ids);
+      runWheelCommand('attack', { x: cmd.x, y: cmd.y });
+    } else if (cmd.a === 'train') {
+      tryTrain(cmd.type, cmd.n || 1);
+    } else if (cmd.a === 'build') {
+      queueBuilding(cmd.type);
+    }
+  } catch (e) { console.warn('[NET] applyCmd failed', cmd, e); }
+  Net.applying = false;
+}
+function selUnitsByIds(ids) {
+  if (!ids || !ids.length) return S.selected.slice();
+  return S.units.filter(u => u.team === PLAYER && u.hp > 0 && ids.includes(u.id));
+}
+function startOnlineMatch() {
+  try { startOnlineMatchInner(); } catch (e) { console.warn('[NET] startOnlineMatch failed', e && e.message); Net.online = true; }
+}
+function startOnlineMatchInner() {
+  S.run = 'skirmish';
+  S.tutorial = false;
+  S.slots = defaultSlots('rose');
+  S.slots[0].owner = 'player'; S.slots[0].faction = 'rose'; S.slots[0].team = 1;
+  S.slots[1].owner = 'ai'; S.slots[1].faction = 'raven'; S.slots[1].team = 2;
+  S.slots[2].owner = 'empty'; S.slots[3].owner = 'empty';
+  S.skirmish = { gold: 2000, inf: 4, supers: true, faction: 'rose', map: 'border' };
+  S.aiPersonality = 'classic';
+  startGame();
+  Net.tick = 0; Net.seq = 0; Net.pending = []; Net.inbox = {}; Net.execQueue = {}; Net.peerDigest = {}; Net.peerTick = 0;
+  Net.online = true;
+  // 预置前 NET_DELAY 个 tick 的空包：否则双方都在等对方的首包 → 死锁
+  for (let i = 0; i < NET_DELAY; i++) Net.inbox[i] = [];
+  toast('联机对局开始：输入延迟 ' + NET_DELAY + ' tick', '', 'shield');
+}
+/* 指令打包用的本地出口 */
+function netIssueMove(kind, sx, sy) {
+  const w = screenToWorld(sx, sy);
+  const ids = S.selected.filter(u => u.hp > 0).map(u => u.id);
+  const cmd = { a: kind, x: Math.round(w.x * 100) / 100, y: Math.round(w.y * 100) / 100, ids };
+  if (!Net.issue(cmd)) return false;
+  Net.stageLocal(cmd);
+  return true;
+}
+
 /* ===== 战役突发事件（警报 / 红光 / TTS / 任务条） ===== */
 const CAMP_EVENTS = [];
 function campEvent(def) { CAMP_EVENTS.push(def); }
@@ -3126,6 +3346,12 @@ function expireRubble() {
     if (S.time - (p.born || 0) > p.life + .6) { S.props.splice(i, 1); changed = true; }
   }
   if (changed) paintMap();
+}
+/* 渲染层只做“看不看得见”，绝不删数据（锁步要求 update 之外不改状态） */
+function rubbleVisible(p) {
+  if (!p.life) return true;
+  const age = S.time - (p.born || 0);
+  return age <= p.life + .6;
 }
 function updateParticles(dt) {
   for (const p of S.particles) {
@@ -4377,6 +4603,7 @@ function heroInProduction() {
   return false;
 }
 function tryTrain(type, n = 1) {
+  if (Net.online && !Net.applying) { const c = { a: 'train', type, n }; Net.issue(c); Net.stageLocal(c); return; }
   if (S.mode !== 'playing' || S.paused || S.ended) return 0;
   const def = U[type];
   if (!def) return 0;
@@ -4624,6 +4851,7 @@ function blockIfLocked(type, def) {
   return true;
 }
 function queueBuilding(type) {
+  if (Net.online && !Net.applying) { const c = { a: 'build', type }; Net.issue(c); Net.stageLocal(c); return; }
   if (S.mode !== 'playing' || S.paused) return;
   if (isSuperKey(type) && !factionSuperMatch(type)) {
     toast(`本阵营不能建造该超级武器建筑（${factionOf().name} 专属：${SUPERS[factionOf().super].name}）`, 'warn', 'castle');
@@ -5065,6 +5293,9 @@ class AIPlayer {
     // 每个指挥官自己的难度（侍从/骑士/国王），不再读全局 S.diffKey
     this.diffKey = DIFFS[opts.difficulty] ? opts.difficulty : 'knight';
     this.diff = DIFFS[this.diffKey];
+    // 每个指挥官一条独立随机流：主 AI / 第二军团 / 盟友互不干扰
+    const slotSeed = 0x51ED ^ ((opts.slot === undefined ? -1 : opts.slot) * 0x9E3779B1);
+    this.rng = makeRng((S.seed | 0) ^ (slotSeed | 0) ^ (opts.team === ALLY ? 0x7777 : 0));
     // 只有遭遇战 + smart 开关才启用性格，经典模式 prof 恒为 null
     this.prof = (S.run === 'skirmish' && S.aiPersonality === 'smart') ? (AI_PROFILES[this.faction] || null) : null;
     this.enabled = opts.enabled !== false;
@@ -5101,9 +5332,16 @@ class AIPlayer {
   /* ---- tick ------------------------------------------------------------- */
   update(dt) {
     if (tutStandalone() || !this.enabled) return;
-    if (this.kind === 'second') return this.updateSecond(dt);
-    if (this.kind === 'ally') return this.updateAlly(dt);
-    return this.updatePrimary(dt);
+    // 本指挥官执行期间独占自己的随机流（锁步要求：AI 之间的随机数绝不互相踩踏）
+    const prevStream = __rngStream;
+    __rngStream = this.rng;
+    try {
+      if (this.kind === 'second') return this.updateSecond(dt);
+      if (this.kind === 'ally') return this.updateAlly(dt);
+      return this.updatePrimary(dt);
+    } finally {
+      __rngStream = prevStream;
+    }
   }
   updatePrimary(dt) {
     if (this.prof) return this.updateSmart(dt);
@@ -5469,12 +5707,19 @@ class AIPlayer {
       let count = 2 + Math.min(2, Math.floor(S.campaignLevel / 3));
       if (dk === 'king') count += 1;
       else if (dk === 'squire') count = Math.max(1, count - 1);
+      // 纯确定性：兵种与落点都由 (tick, 序号) 决定，不消耗任何随机数
+      this.spawnNo = (this.spawnNo || 0);
       for (let i = 0; i < count; i++) {
-        const p = spawnPointFor(keep);
-        const u = addUnit(pool[Math.floor(Math.random() * pool.length)], ENEMY, p.x + rnd(-1, 1), p.y + rnd(-.5, .5));
+        const n = this.spawnNo++;
+        const type = pool[(n + S.tick) % pool.length];
+        const ang = (n * 2.399963 + S.tick * 0.013) % (Math.PI * 2);
+        const rad = 1.2 + (n % 3) * 0.55;
+        const u = addUnit(type, ENEMY,
+          clamp(keep.x + Math.cos(ang) * rad, 1, MAP - 2),
+          clamp(keep.y + Math.sin(ang) * rad, 1, MAP - 2));
         u.teamId = this.teamId;
         u.ai2 = true;
-        u.order = { type: 'move', x: keep.x + rnd(-2.5, 2.5), y: keep.y + rnd(2, 4) };
+        u.order = { type: 'move', x: keep.x + Math.cos(ang) * 2.2, y: keep.y + Math.sin(ang) * 2.2 };
       }
       floatText(keep.x, keep.y - 1, '第二军团集结', '#d7a0ff');
     }
@@ -5495,11 +5740,12 @@ class AIPlayer {
   deploySecondBaseVehicle(u) {
     if (!u || !u.ai2 || u.team !== ENEMY || u.type !== 'baseVehicle' || u.hp <= 0) return false;
     if (S.buildings.some(b => b.team === ENEMY && b.type === 'keep' && b.ai2 && b.hp > 0)) return false;
+    // 纯确定性落点：按 (半径, 角度) 固定顺序扫描，忽略单位遮挡（部署瞬间会挤开）
     for (let r = 3; r <= 11; r++) {
       for (let a = 0; a < 16; a++) {
         const tx = clamp(Math.round(u.x + Math.cos(a * Math.PI / 8) * r - 1.5), 0, MAP - 3);
         const ty = clamp(Math.round(u.y + Math.sin(a * Math.PI / 8) * r - 1.5), 0, MAP - 3);
-        if (!canPlace('keep', tx, ty, { ignoreBuildRadius: true })) continue;
+        if (!canPlace('keep', tx, ty, { ignoreBuildRadius: true, ignoreUnits: true })) continue;
         S.units = S.units.filter(x => x !== u);
         const b = addBuilding('keep', tx, ty, ENEMY);
         b.teamId = this.teamId;
@@ -6724,6 +6970,7 @@ function drawProp(pr, now) {
     ctx.fillStyle = '#b0a58d'; ctx.fillRect(-9, -42, 18, 6);
     ctx.fillStyle = '#6e6758'; ctx.fillRect(-9, -3, 18, 5);
   } else if (pr.type === 'rubble') {
+    if (!rubbleVisible(pr)) { ctx.restore(); return; }
     const age = pr.bornAt ? (performance.now() - pr.bornAt) / 1000 : (S.time - (pr.born || 0));
     const fade = pr.life ? clamp(1 - (age - pr.life * .7) / (pr.life * .3), 0, 1) : 1;
     const seed = pr.seed || 7;
@@ -7418,16 +7665,6 @@ function render(now) {
 
   const list = [];
   for (const tr of S.trees) list.push({ sort: tr.y, draw: () => drawTree(tr, t), x: tr.x, y: tr.y });
-  if (S.props.some(p => p.kind === 'rubble' && p.bornAt)) {
-    const nowMs = performance.now();
-    let removed = false;
-    S.props = S.props.filter(p => {
-      if (p.kind !== 'rubble' || !p.bornAt) return true;
-      if (nowMs - p.bornAt > p.life * 1000 + 600) { removed = true; return false; }
-      return true;
-    });
-    if (removed) paintMap();
-  }
   for (const pr of S.props) list.push({ sort: pr.y, draw: () => drawProp(pr, t), x: pr.x, y: pr.y });
   for (const g of S.goldNodes) list.push({ sort: g.y, draw: () => drawGold(g, t), x: g.x, y: g.y });
   for (const c of S.crates) list.push({ sort: c.y, draw: () => drawCrate(c, t), x: c.x, y: c.y });
@@ -8625,6 +8862,13 @@ function hideBoxBar() {
 }
 function commandAt(sx, sy) {
   if (S.placing) { cancelPlacement(); return; }
+  if (Net.online && !Net.applying && S.selected.length) {
+    // 用世界坐标打包，避免两端镜头不同导致目标偏移
+    const hit0 = pickAt(sx, sy);
+    const kind = hit0 && (hit0.type === 'unit' || hit0.type === 'building') && hit0.ref.team === ENEMY ? 'attack' : 'move';
+    netIssueMove(kind, sx, sy);
+    return;
+  }
   if (!S.selected.length) return;
   const hit = pickAt(sx, sy);
   const w = screenToWorld(sx, sy);
@@ -8996,6 +9240,58 @@ function bindUI() {
   bindPress($('#drawer-close'), () => { setDrawer(false); Sound.play('ui'); });
   bindPress($('#drawer-fold'), () => setTabsFolded(true));
   bindPress($('#btn-codex'), () => openCodex());
+  /* —— P2P 联机大厅 —— */
+  const netModal = $('#net-modal');
+  const openNet = () => { if (netModal) { netModal.hidden = false; rAF2(() => netModal.classList.add('show')); } };
+  const closeNet = () => { if (netModal) { netModal.classList.remove('show'); setTimeout(() => netModal.hidden = true, 240); } };
+  bindPress($('#btn-net'), openNet);
+  bindPress($('#net-close'), closeNet);
+  $$('#net-tabs [data-nt]').forEach(t => t.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    $$('#net-tabs [data-nt]').forEach(x => x.classList.toggle('active', x === t));
+    const host = t.dataset.nt === 'host';
+    const hb = $('#net-host-pane'); const gb = $('#net-guest-pane');
+    if (hb) hb.hidden = !host; if (gb) gb.hidden = host;
+  }));
+  const delaySel = $('#net-delay');
+  if (delaySel) delaySel.addEventListener('change', () => IronCrown.net.setDelay(parseInt(delaySel.value, 10)));
+  bindPress($('#net-make-offer'), async () => {
+    try {
+      netStatus('正在收集网络候选…', false);
+      const code = await IronCrown.net.createOffer();
+      const ta = $('#net-offer'); if (ta) ta.value = code;
+      netStatus('邀请码已生成：复制发给对手', false);
+      Sound.play('ui');
+    } catch (e) { netStatus('生成失败：' + e.message, true); }
+  });
+  bindPress($('#net-take-offer'), async () => {
+    try {
+      const code = ($('#net-peer-offer') || {}).value || '';
+      if (!code.trim()) { netStatus('先粘贴对手的邀请码', true); return; }
+      netStatus('正在生成应答码…', false);
+      const ans = await IronCrown.net.acceptOffer(code);
+      const ta = $('#net-answer'); if (ta) ta.value = ans;
+      netStatus('应答码已生成：复制回传给对手', false);
+    } catch (e) { netStatus('连接失败：' + e.message, true); }
+  });
+  bindPress($('#net-take-answer'), async () => {
+    try {
+      const code = ($('#net-peer-answer') || {}).value || '';
+      if (!code.trim()) { netStatus('先粘贴对手的应答码', true); return; }
+      await IronCrown.net.acceptAnswer(code);
+      netStatus('已提交应答，等待连接建立…', false);
+    } catch (e) { netStatus('接收失败：' + e.message, true); }
+  });
+  $$('.net-copy').forEach(btn => btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const ta = $(btn.dataset.copy);
+    if (!ta || !ta.value) return;
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    if (navigator.clipboard) navigator.clipboard.writeText(ta.value).catch(() => {});
+    toast('已复制', '', 'scroll');
+  }));
+
   bindPress($('#btn-codex-close'), () => closeCodex());
   $$('#codex-tabs [data-cx]').forEach(t => t.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -9779,7 +10075,15 @@ let __acc = 0;
 function loop(now) {
   const dt = Math.min(.25, (now - last) / 1000);
   last = now;
-  if ((S.mode === 'playing' || S.mode === 'spectating') && !S.paused) {
+  if (Net.online) {
+    // 联机：完全由 Net.step() 驱动，rAF 只负责渲染
+    __rngMode = 'sim';
+    let guard = 0;
+    try {
+      while (Net.step() && guard++ < 2) { /* 屏障不满足即停 */ }
+    } catch (e) { console.warn('[NET] step error', e && e.message); }
+    __rngMode = 'vis';
+  } else if ((S.mode === 'playing' || S.mode === 'spectating') && !S.paused) {
     __acc += dt;
     const speed = S.devSpeed || 1;
     let steps = 0;
@@ -9858,6 +10162,18 @@ window.IronCrown = {
   hitTarget: (t, amount, src) => damage(t, amount, src),
   tick: (n) => { const k = n === undefined ? 1 : n; for (let i = 0; i < k; i++) { __rngMode = 'sim'; update(1/20); } __rngMode = 'vis'; return S.tick; },
   seed: (n) => { if (n !== undefined) { S.seed = n | 0; seedRngs(S.seed); } return S.seed; },
+  net: {
+    setDelay: (n) => { NET_DELAY = Math.max(1, Math.min(8, n | 0)); return NET_DELAY; },
+    createOffer: () => Net.createOffer(),
+    acceptOffer: (c) => Net.acceptOffer(c),
+    acceptAnswer: (c) => Net.acceptAnswer(c),
+    state: () => ({ online: Net.online, id: Net.id, tick: Net.tick, stall: Net.stall || 0, recv: Net.recv || 0, sent: Net.sent || 0, inbox: Object.keys(Net.inbox || {}).slice(0,8) }),
+    log: () => Net.log || {},
+    issueTrain: (t, n) => { const c = { a: 'train', type: t, n: n || 1 }; Net.issue(c); Net.stageLocal(c); return Net.tick + NET_DELAY; },
+    issueMove: (x, y) => { const c = { a: 'move', x, y, ids: S.selected.map(u => u.id) }; Net.issue(c); Net.stageLocal(c); return Net.tick + NET_DELAY; },
+    step: () => Net.step(),
+    reset: () => Net.reset()
+  },
   camp: {
     fire: (id) => { const ev = CAMP_EVENTS.find(e => e.id === id); if (!ev) return 'no-event'; campMark(id); ev.fire(); return 'ok'; },
     state: () => ({ fired: Object.keys(S.campFired || {}), poison: !!S.poison, cd: S.campCd ? Math.ceil(S.campCd.left) : 0 })

@@ -370,6 +370,7 @@
         </div>
 
 
+        <button id="btn-net" class="btn ghost codex-btn" type="button">P2P 联 机 · 跨 平 台 对 战</button>
         <button id="btn-codex" class="btn ghost codex-btn" type="button">图 鉴 · 兵种 / 建筑 / 地形</button>
         <button id="btn-start" class="start-btn">
           <span class="start-btn-deco"></span>
@@ -452,6 +453,50 @@
       </svg>
       <div class="bw-caption">为了铁与王冠</div>
     </div>
+
+    <section id="net-modal" class="screen small-screen" hidden>
+      <div class="modal panel net-modal">
+        <div class="panel-corner tl"></div><div class="panel-corner tr"></div>
+        <div class="panel-corner bl"></div><div class="panel-corner br"></div>
+        <span class="modal-kicker">点 对 点 · 无 服 务 器</span>
+        <h2>P2P 联 机</h2>
+        <div class="net-tabs" id="net-tabs">
+          <button data-nt="host" class="active" type="button">创建房间</button>
+          <button data-nt="guest" type="button">加入房间</button>
+        </div>
+        <label class="net-row">输入延迟
+          <select id="net-delay">
+            <option value="3" selected>3 tick（快）</option>
+            <option value="4">4 tick（稳）</option>
+            <option value="5">5 tick（手机网络）</option>
+          </select>
+        </label>
+        <div id="net-host-pane">
+          <p class="net-hint">① 生成邀请码 → 发给对手（微信/QQ 均可）</p>
+          <textarea id="net-offer" class="net-code" readonly placeholder="点下面按钮生成…"></textarea>
+          <div class="net-btns">
+            <button id="net-make-offer" class="btn gold" type="button">生成邀请码</button>
+            <button class="btn ghost net-copy" data-copy="#net-offer" type="button">复制</button>
+          </div>
+          <p class="net-hint">③ 粘贴对手回传的应答码 → 连接</p>
+          <textarea id="net-peer-answer" class="net-code" placeholder="粘贴应答码…"></textarea>
+          <div class="net-btns"><button id="net-take-answer" class="btn gold" type="button">连接对手</button></div>
+        </div>
+        <div id="net-guest-pane" hidden>
+          <p class="net-hint">② 粘贴对手的邀请码 → 生成应答码</p>
+          <textarea id="net-peer-offer" class="net-code" placeholder="粘贴邀请码…"></textarea>
+          <div class="net-btns"><button id="net-take-offer" class="btn gold" type="button">生成应答码</button></div>
+          <textarea id="net-answer" class="net-code" readonly placeholder="生成后出现在这里…"></textarea>
+          <div class="net-btns">
+            <button class="btn ghost net-copy" data-copy="#net-answer" type="button">复制应答码</button>
+          </div>
+        </div>
+        <div id="net-status" class="net-status" hidden></div>
+        <div class="modal-actions"><button id="net-close" class="btn ghost" type="button">关 闭</button></div>
+      </div>
+    </section>
+
+    <div id="net-desync" hidden></div>
 
     <section id="codex-screen" class="screen small-screen" hidden>
       <div class="modal panel codex-modal">
