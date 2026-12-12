@@ -1521,3 +1521,43 @@ body.touch-ui .tut-task { top: 44px; }
   #btn-start { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 80; height: 46px; }
   body.touch-ui .tutorial-panel { top: 40px; max-height: 60vh; }
 }
+
+
+/* ===== v2.10.0 战役突发事件 ===== */
+#alarm-flash {
+  position: fixed; inset: 0; z-index: 60; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(200,30,20,0) 42%, rgba(190,24,16,.55) 100%);
+  opacity: 0;
+}
+#alarm-flash.on { animation: alarmPulse 1s ease-in-out 3; }
+@keyframes alarmPulse {
+  0%, 100% { opacity: 0; }
+  45% { opacity: 1; }
+}
+#poison-tint {
+  position: fixed; inset: 0; z-index: 59; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(60,200,90,.10), rgba(30,140,60,.42));
+  animation: poisonBreath 3.2s ease-in-out infinite;
+}
+@keyframes poisonBreath { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
+
+#camp-task {
+  position: fixed; left: 50%; top: 72px; transform: translateX(-50%);
+  z-index: 62; display: flex; align-items: center; gap: 10px;
+  padding: 6px 14px; max-width: 92vw;
+  background: linear-gradient(180deg, rgba(60,12,10,.92), rgba(24,6,5,.94));
+  border: 1px solid rgba(220,80,60,.65); border-radius: 4px;
+  color: #ffd9cf; font-size: 12px; letter-spacing: .04em;
+  box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 22px rgba(200,60,40,.25);
+  pointer-events: none;
+}
+#camp-task b { font-weight: 500; color: #ffb3a0; }
+#camp-task span { color: #d8b9a8; font-size: 10px; }
+
+#camp-countdown {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 63; text-align: center; pointer-events: none;
+  color: #ff6a4a; text-shadow: 0 0 30px rgba(255,60,30,.6);
+}
+#camp-countdown b { display: block; font-family: var(--font-en); font-size: clamp(48px, 14vw, 96px); line-height: 1; }
+#camp-countdown span { font-size: 12px; letter-spacing: .3em; color: #ffb3a0; }

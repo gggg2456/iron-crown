@@ -1953,6 +1953,11 @@ const Sound = {
       case 'slam': this.tone(52, .3, 'sine', .13, -18); this.noise(.18, .08, 420); break;
       case 'coin': this.tone(1580, .05, 'triangle', .035); this.tone(2120, .07, 'triangle', .028, 0, .045); break;
       case 'built': this.tone(392, .12, 'triangle', .05); this.tone(523, .16, 'triangle', .05, 0, .1); this.tone(659, .22, 'triangle', .045, 0, .2); break;
+      case 'siren':                       // 空袭/警报：两声下滑长音
+        this.tone(880, .5, 'sawtooth', .05, -420);
+        this.tone(660, .55, 'sawtooth', .045, -300, .5);
+        this.noise(.35, .05, 900, .1);
+        break;
       case 'report': this.tone(1320, .04, 'square', .025); this.tone(1760, .06, 'square', .022, 0, .04); break;
       case 'radioOpen':
         this.noise(.22, .05, 2600);
@@ -2279,6 +2284,9 @@ function resetWorld() {
   seedRngs(S.seed || 0xC0FFEE);
   S.tick = 0;
   S.mvp = { kills: 0, dmgB: 0, gold: 0 };
+  S.campFired = {};
+  S.campCd = null;
+  S.poison = false;
   S.lastKiller = null;
   const L = currentLevel();
   S.faction = (S.run === 'skirmish' && S.skirmish && FACTIONS[S.skirmish.faction]) ? S.skirmish.faction : 'rose';
@@ -2477,6 +2485,100 @@ function resetWorld() {
   paintMap();
   updateHud(true);
 }
+/* ===== 战役突发事件（警报 / 红光 / TTS / 任务条） ===== */
+const CAMP_EVENTS = [];
+function campEvent(def) { CAMP_EVENTS.push(def); }
+function campFired(id) { return !!(S.campFired && S.campFired[id]); }
+function campMark(id) { (S.campFired = S.campFired || {})[id] = Math.round(S.time); }
+/* 统一表现：警报 + 红光 3 秒 + TTS + 任务条 */
+function campAlarm(title, speech, opts = {}) {
+  Sound.play('siren');
+  const flash = document.getElementById('alarm-flash');
+  if (flash) {
+    flash.hidden = false;
+    flash.classList.remove('on');
+    void flash.offsetWidth;
+    flash.classList.add('on');
+    clearTimeout(campAlarm._t);
+    campAlarm._t = setTimeout(() => { flash.hidden = true; flash.classList.remove('on'); }, opts.flashMs || 3000);
+  }
+  campTask(title, opts.sub || '');
+  if (speech) Speech.say(speech, { urgent: true });
+  if (opts.toast !== false) toast(title, 'warn', 'shield');
+  buzz(60);
+}
+function campTask(main, sub) {
+  const el = document.getElementById('camp-task');
+  if (!el) return;
+  el.hidden = false;
+  el.innerHTML = `<b>⚠ ${main}</b>${sub ? `<span>${sub}</span>` : ''}`;
+  clearTimeout(campTask._t);
+  campTask._t = setTimeout(() => { el.hidden = true; }, 12000);
+}
+function campCountdown(seconds, label, onZero) {
+  S.campCd = { left: seconds, label, onZero };
+  const el = document.getElementById('camp-countdown');
+  if (el) el.hidden = false;
+}
+function campTick(dt) {
+  if (S.mode !== 'playing') return;
+  // 倒计时
+  if (S.campCd) {
+    S.campCd.left -= dt;
+    const el = document.getElementById('camp-countdown');
+    if (el) el.innerHTML = `<b>${Math.max(0, Math.ceil(S.campCd.left))}</b><span>${S.campCd.label}</span>`;
+    if (S.campCd.left <= 0) {
+      const z = S.campCd.onZero;
+      S.campCd = null;
+      if (el) el.hidden = true;
+      if (z) { try { z(); } catch (_) {} }
+    }
+  }
+  // 毒雾持续伤害
+  if (S.poison) {
+    S.poisonTick = (S.poisonTick || 0) - dt;
+    if (S.poisonTick <= 0) {
+      S.poisonTick = 3;
+      for (const u of S.units) {
+        if (u.team !== PLAYER || u.hp <= 0 || u.garrisoned) continue;
+        damage(u, 6, null);
+      }
+    }
+    // 敌方投石车定期往我军头上砸毒
+    S.poisonBombT = (S.poisonBombT || 8) - dt;
+    if (S.poisonBombT <= 0) {
+      S.poisonBombT = 8;
+      const alive = (S.poisonSrcs || []).filter(c => c.hp > 0 && S.units.includes(c));
+      const army = S.units.filter(u => u.team === PLAYER && u.hp > 0 && !u.garrisoned);
+      if (alive.length && army.length) {
+        const ax = army.reduce((n, u) => n + u.x, 0) / army.length;
+        const ay = army.reduce((n, u) => n + u.y, 0) / army.length;
+        applySuperAt('plague', ax, ay, ENEMY);
+      }
+    }
+    const npc = (S.poisonSrcs || []).filter(c => c.hp > 0 && S.units.includes(c)).length;
+    if (npc === 0 && S.poisonEndT && S.time >= S.poisonEndT) {
+      S.poison = false;
+      const g = document.getElementById('poison-tint');
+      if (g) g.hidden = true;
+      campTask('瘟疫消散', '投石车阵地已被摧毁');
+    }
+  }
+  if (S.run !== 'campaign') return;
+  S.campCheckT = (S.campCheckT || 0) - dt;
+  if (S.campCheckT > 0) return;
+  S.campCheckT = .5;
+  for (const ev of CAMP_EVENTS) {
+    if (ev.chapter !== (S.campaignLevel + 1)) continue;
+    if (campFired(ev.id)) continue;
+    let ok = false;
+    try { ok = ev.when(); } catch (_) { ok = false; }
+    if (!ok) continue;
+    campMark(ev.id);
+    try { ev.fire(); } catch (e) { /* 不让事件崩掉主循环 */ }
+  }
+}
+
 /* ===== 第一章开局：绝地反击 =====
    没有主堡、没有满血部队：只有 3 名残血长矛兵、一辆冒烟的基地车，
    和两个正在被黑鸦掠夺者追杀的农民。 */
@@ -2543,6 +2645,133 @@ function playerDefenseCount() {
   }
   return n;
 }
+/* —— 第一章：绝境逢生 —— */
+campEvent({
+  id: 'ch1-counter', chapter: 1,
+  when: () => (S.stats.enemyBuildingsKilled || 0) >= 1 || S.time >= 240,
+  fire: () => {
+    campAlarm('黑鸦主力反扑', '警告！黑鸦主力反扑！立刻撤退！');
+    const keep = S.buildings.find(b => b.team === ENEMY && b.type === 'keep');
+    const base = keep || S.units.find(u => u.team === ENEMY);
+    if (base) {
+      for (let i = 0; i < 8; i++) {
+        const a = i * .78;
+        const u = addUnit(i % 3 === 0 ? 'swordsman' : 'spearman', ENEMY,
+          clamp(base.x + Math.cos(a) * 4, 1, MAP - 2), clamp(base.y + Math.sin(a) * 4, 1, MAP - 2));
+        const pk = S.buildings.find(b => b.team === PLAYER && b.type === 'keep');
+        if (pk) u.order = { type: 'attackMove', x: pk.x, y: pk.y };
+      }
+    }
+    setTimeout(() => {
+      if (S.mode !== 'playing') return;
+      Speech.say('青杉盟友空投物资！', { urgent: true });
+      campTask('盟友空投物资', '补给箱已落地，派兵去捡');
+      const pk = S.buildings.find(b => b.team === PLAYER && b.type === 'keep');
+      const cx = pk ? pk.x : 12, cy = pk ? pk.y : 36;
+      for (let i = 0; i < 3; i++) {
+        S.crates.push({ x: clamp(cx + rnd(-5, 5), 2, MAP - 2), y: clamp(cy + rnd(-4, 4), 2, MAP - 2),
+          kind: 'gold', curse: false, phase: i, life: 120 });
+      }
+      Sound.play('horn');
+    }, 6000);
+  }
+});
+
+/* —— 第二章：空降斩首 —— */
+campEvent({
+  id: 'ch2-assassin', chapter: 2,
+  when: () => S.time >= 300,
+  fire: () => {
+    campAlarm('敌方刺客空降', '警告，侦测到敌方刺客空降！他们直奔你的主堡！');
+    const pk = S.buildings.find(b => b.team === PLAYER && b.type === 'keep');
+    const cx = pk ? pk.x : 12, cy = pk ? pk.y : 36;
+    for (let i = 0; i < 3; i++) {
+      const u = addUnit('assassin', ENEMY, clamp(cx + 4 + i * 1.2, 1, MAP - 2), clamp(cy + 4.5, 1, MAP - 2));
+      if (pk) u.order = { type: 'attack', target: pk, x: pk.x, y: pk.y };
+      burst(u.x, u.y, 'dust', 10);
+    }
+  }
+});
+
+/* —— 第三章：后方起火 —— */
+campEvent({
+  id: 'ch3-raid', chapter: 3,
+  when: () => S.buildings.some(b => b.team === PLAYER && b.type === 'tower' && b.hp > 0
+    && terrainAt(Math.floor(b.x), Math.floor(b.y)) === 'highland'),
+  fire: () => {
+    campAlarm('矿点遭到偷袭', '长官，我们的矿点遭到偷袭，农民正在被屠杀！');
+    const gnode = S.goldNodes.find(g => g.amount > 0);
+    const gx = gnode ? gnode.x : 20, gy = gnode ? gnode.y : 20;
+    for (let i = 0; i < 4; i++) {
+      const u = addUnit('dog', ENEMY, clamp(gx + rnd(-2, 2), 1, MAP - 2), clamp(gy + rnd(-2, 2), 1, MAP - 2));
+      u.order = { type: 'attackMove', x: gx, y: gy };
+    }
+  }
+});
+
+/* —— 第四章：生化危机 —— */
+campEvent({
+  id: 'ch4-plague', chapter: 4,
+  when: () => S.units.some(u => u.team === PLAYER && u.hp > 0 && !u.garrisoned
+    && Math.hypot(u.x - MAP / 2, u.y - MAP / 2) < 8),
+  fire: () => {
+    S.poison = true;
+    S.poisonEndT = S.time + 1;
+    const tint = document.getElementById('poison-tint');
+    if (tint) tint.hidden = false;
+    campAlarm('检测到致命瘟疫', '检测到致命瘟疫！全军缓慢掉血！快摧毁敌方的投石车阵地！');
+    // 敌方阵地开始无限投毒
+    const base = S.buildings.find(b => b.team === ENEMY && b.type === 'keep')
+      || S.units.find(u => u.team === ENEMY && u.hp > 0);
+    S.poisonSrcs = [];
+    if (base) {
+      for (let i = 0; i < 2; i++) {
+        const c = addUnit('catapult', ENEMY,
+          clamp(base.x + 3 + i * 2, 1, MAP - 2), clamp(base.y + 3, 1, MAP - 2));
+        c.hp = c.maxHp; c.poisonSrc = true;
+        S.poisonSrcs.push(c);
+      }
+    }
+  }
+});
+
+/* —— 第五章：超武对决 —— */
+campEvent({
+  id: 'ch5-final', chapter: 5,
+  when: () => {
+    const ek = S.buildings.find(b => b.team === ENEMY && b.type === 'keep' && b.hp > 0);
+    return !!ek && ek.hp <= ek.maxHp * .5;
+  },
+  fire: () => {
+    Speech.say('你以为这就赢了？让一切化为灰烬！', { urgent: true });
+    campAlarm('黑鸦之王暴怒', '敌方超级武器已启动，60 秒内拆掉它！', { flashMs: 2500 });
+    const ek = S.buildings.find(b => b.team === ENEMY && b.type === 'keep')
+      || S.units.find(u => u.team === ENEMY && u.hp > 0);
+    if (ek) {
+      const sup = addBuilding('plagueWell', clamp(Math.round(ek.x + 3), 0, MAP - 3), clamp(Math.round(ek.y - 2), 0, MAP - 3), ENEMY);
+      sup.constructed = true; sup.progress = 1;
+      S.finalSuper = sup;
+    }
+    campCountdown(60, '黑鸦超武充能', () => {
+      if (S.mode !== 'playing') return;
+      const sup = S.finalSuper;
+      if (sup && sup.hp > 0 && !sup.dead) {
+        const pk = S.buildings.find(b => b.team === PLAYER && b.type === 'keep')
+          || S.units.find(u => u.team === PLAYER && u.hp > 0);
+        if (pk) {
+          applySuperAt('plague', pk.x, pk.y, ENEMY);
+          // 瘟疫之息：对主堡造成 30% 上限的实打实伤害（超武本身的建筑伤害偏低）
+          if (pk.kind === 'building') damage(pk, (pk.maxHp || 2000) * .3, null);
+        }
+        Speech.say('太迟了。', { urgent: true });
+        campTask('瘟疫之息降临', '主堡遭到重创');
+      } else {
+        campTask('超武已拆除', '干得漂亮，指挥官');
+      }
+    });
+  }
+});
+
 function nearestGold(u) {
   let best = null, bd = Infinity;
   for (const g of S.goldNodes) {
@@ -3907,6 +4136,7 @@ function kill(target) {
     }
   } else {
     if (target.team === PLAYER && S.smartStats) S.smartStats.playerBuildingsLost++;
+    if (target.team === ENEMY) S.stats.enemyBuildingsKilled = (S.stats.enemyBuildingsKilled || 0) + 1;
     S.buildings = S.buildings.filter(b => b !== target);
     tutEmit('killSettled', { kind: target.kind, type: target.type });
     if (S.selectedBuilding === target) S.selectedBuilding = null;
@@ -5430,6 +5660,7 @@ function update(dt) {
     if (S.wave.timer <= 0) launchWave();
   }
   updateAdaptiveMusic(dt);
+  campTick(dt);
   autoGatherTick(dt);
   updateWarFx(dt);
   updateCrates(dt);
@@ -7618,7 +7849,12 @@ function runWheelCommand(kind, worldPt) {
 
 /* 轻微震动（移动端；不支持就静默） */
 function buzz(ms = 50) {
-  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+  try {
+    if (!navigator.vibrate) return;
+    // 没有用户手势时调用会被浏览器拒绝并打 console.error，先自查
+    if (!navigator.userActivation || !navigator.userActivation.hasBeenActive) return;
+    navigator.vibrate(ms);
+  } catch (_) {}
 }
 
 /* 右上角击杀播报 */
@@ -9622,6 +9858,10 @@ window.IronCrown = {
   hitTarget: (t, amount, src) => damage(t, amount, src),
   tick: (n) => { const k = n === undefined ? 1 : n; for (let i = 0; i < k; i++) { __rngMode = 'sim'; update(1/20); } __rngMode = 'vis'; return S.tick; },
   seed: (n) => { if (n !== undefined) { S.seed = n | 0; seedRngs(S.seed); } return S.seed; },
+  camp: {
+    fire: (id) => { const ev = CAMP_EVENTS.find(e => e.id === id); if (!ev) return 'no-event'; campMark(id); ev.fire(); return 'ok'; },
+    state: () => ({ fired: Object.keys(S.campFired || {}), poison: !!S.poison, cd: S.campCd ? Math.ceil(S.campCd.left) : 0 })
+  },
   digest: () => {
     const q = (v) => Math.round(v * 100) / 100;
     const parts = [`t${S.tick || 0}`, `g${Math.round(S.gold)}`, `f${S.wave ? Math.round(S.wave.timer * 100) : 0}`];
