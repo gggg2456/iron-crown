@@ -280,6 +280,16 @@ const TECH_BUILDINGS = {
 };
 
 const B = {
+  griffinTower: {
+    name: '狮鹫塔', w: 2, d: 2, h: 40, hp: 850, cost: 260, pop: 2,
+    produces: ['scoutBalloon', 'griffinKnight', 'bomber'],
+    desc: '训练空军：侦察飞艇、狮鹫骑士、热气球轰炸机。'
+  },
+  aaBallista: {
+    name: '防空弩炮', w: 2, d: 2, h: 30, hp: 620, cost: 180, pop: 1,
+    attack: { dmg: 40, range: 9, cd: 1.1 }, antiAirOnly: true,
+    desc: '只能攻击空军。'
+  },
   dock: {
     name: '码头', w: 3, d: 3, h: 26, hp: 900, cost: 220, pop: 2,
     produces: ['transport', 'ballistaShip', 'ramShip'],
@@ -302,6 +312,7 @@ const B = {
     desc: '训练长矛兵、剑士、重弩手、长弓手、骑士、戟兵与祭司。每多一座兵营，训练速度额外 +50%（可叠加）。'
   },
   tower: {
+    antiAir: true,
     faithCost: 2,
     name: '箭塔', enemyName: '黑鸦箭塔', w: 2, d: 2, hp: 620, h: 108,
     cost: 100, attack: { range: 6.8, dmg: 11, cd: 1.15 },
@@ -397,6 +408,7 @@ const U = {
     role: '近战步兵', desc: '能扛能打的剑盾步兵，适合顶在阵线最前方。'
   },
   archer: {
+    antiAir: true,
     name: '长弓手', enemyName: '黑鸦长弓手', hp: 78, speed: 2.0, dmg: 8, range: 5.6,
     cd: 1.3, aggro: 6.2, pop: 1, cost: 70, time: 5, h: 25, producer: 'barracks', icon: 'archer',
     role: '远程步兵', desc: '射程很远但怕近身。让剑士挡在前面，弓手在后方输出。'
@@ -419,6 +431,7 @@ const U = {
     role: '反骑步兵', desc: '长矛对骑兵造成 1.6 倍伤害，是阻挡黑鸦骑士冲锋的中坚。'
   },
   crossbowman: {
+    antiAir: true,
     name: '重弩手', enemyName: '黑鸦重弩手', hp: 90, speed: 1.8, dmg: 18, range: 5.0,
     cd: 2.0, aggro: 6, pop: 1, cost: 85, time: 6, h: 26, producer: 'barracks', icon: 'archer',
     role: '重弩步兵', desc: '射速较慢但单发威力高，对建筑额外造成 15% 伤害。'
@@ -462,6 +475,22 @@ const U = {
     name: '冲角快船', hp: 300, speed: 3.2, dmg: 45, range: .95, cd: 1.2, aggro: 8,
     pop: 0, cost: 150, time: 8, h: 26, producer: 'dock', naval: true,
     role: '突击快船', desc: '速度极快，专用于撞击敌方运兵船与战舰。'
+  },
+  scoutBalloon: {
+    name: '侦察飞艇', hp: 120, speed: 3.6, dmg: 0, range: .9, cd: 1, aggro: 0,
+    pop: 0, cost: 90, time: 6, h: 30, producer: 'griffinTower', air: true, vision: 16,
+    role: '侦察', desc: '无攻击力，视野极大。'
+  },
+  griffinKnight: {
+    name: '狮鹫骑士', hp: 220, speed: 2.8, dmg: 26, range: 1.1, cd: 1.2, aggro: 8,
+    pop: 2, cost: 170, time: 10, h: 38, producer: 'griffinTower', air: true,
+    role: '空中近战', desc: '扑杀地面单位，但怕防空。'
+  },
+  bomber: {
+    name: '热气球轰炸机', hp: 320, speed: .9, dmg: 45, range: 4.5, cd: 3.2, aggro: 7,
+    pop: 3, cost: 240, time: 14, h: 44, producer: 'griffinTower', air: true,
+    aoe: 2.2, groundOnly: true,
+    role: '轰炸', desc: '投弹造成范围伤害。'
   },
   baseVehicle: {
     name: '基地车', enemyName: '黑鸦基地车', hp: 420, speed: 1.35, dmg: 0, range: .9,
@@ -2234,6 +2263,7 @@ function addUnit(type, team, x, y) {
     scan: 0, home: { x, y }, dead: false, teamId: teamIdForTeam(team)
   };
   u.naval = _naval;
+  u.air = !!(U[type] && U[type].air);
   if (u.naval) u.cargo = [];
   S.units.push(u);
   pushOutOfBuildings(u);
@@ -3167,6 +3197,32 @@ function spawnTechGuards() {
                  bx: clamp(sm.x - dx * .6, 1, MAP - 2), by: clamp(sm.y - dy * .6, 1, MAP - 2) };
   });
 }
+/* 防空：箭塔与防空弩炮只打空军；伤害固定、顺序固定 */
+function updateAirDefense(dt) {
+  for (const b of S.buildings) {
+    if (b.hp <= 0) continue;
+    const isAA = b.type === 'aaBallista';
+    const isTower = b.type === 'tower';
+    if (!isAA && !isTower) continue;
+    if (b.constructed === false) continue;
+    b.atkCd = (b.atkCd || 0) - dt;
+    if (b.atkCd > 0) continue;
+    const range = isAA ? 9 : 6.5;
+    const dmg = isAA ? 40 : 12;
+    let best = null, bd = 1e9;
+    for (const u of S.units) {
+      if (!u.air || u.hp <= 0 || u.dead) continue;
+      if (u.team === b.team || isFriendlyTeam(u.team, b.team)) continue;
+      const d = Math.hypot(u.x - b.x, u.y - b.y);
+      if (d <= range && d < bd) { bd = d; best = u; }
+    }
+    if (best) {
+      b.atkCd = isAA ? 1.1 : 1.6;
+      damage(best, dmg, null);
+      burst(best.x, best.y, 'spark', 3);
+    }
+  }
+}
 function updateTechBuildings(dt) {
   for (const b of S.buildings) {
     if (!b.tech || b.hp <= 0) continue;
@@ -3754,7 +3810,16 @@ function navalBlocked(tx, ty, r) {
   return false;
 }
 function blockedForUnit(u, tx, ty, r) {
+  if (u && u.air) return false;
   return (u && u.naval) ? navalBlocked(tx, ty, r) : walkBlocked(tx, ty, r);
+}
+function canTarget(attacker, target) {
+  if (!attacker || !target) return true;
+  const tAir = !!target.air;
+  if (tAir && !attacker.antiAir && !attacker.air) return false;
+  if (attacker.type === 'aaBallista' && !tAir) return false;
+  if (attacker.air && tAir) return false;
+  return true;
 }
 function segBlocked(ax, ay, bx, by, r) {
   const d = Math.hypot(bx - ax, by - ay);
@@ -4114,6 +4179,7 @@ function findEnemyNear(u, radius) {
   let best = null, bd = Infinity;
   for (const e of S.units) {
     if (isFriendlyTeam(e.team, u.team) || e.hp <= 0 || e.garrisoned) continue;
+    if (!canTarget(u, e)) continue;
     if (u.team !== ENEMY && !isVisibleToPlayer(e.x, e.y)) continue;
     const d = Math.hypot(e.x - u.x, e.y - u.y);
     if (d < bd && d <= radius) { bd = d; best = e; }
@@ -4147,6 +4213,7 @@ function findSmartTarget(u, radius) {
   let best = null, bestScore = -Infinity;
   const consider = (e, d) => {
     if (e.hp <= 0 || e.garrisoned || isFriendlyTeam(e.team, u.team)) return;
+    if (!canTarget(u, e)) return;
     if (u.team !== ENEMY && !isVisibleToPlayer(e.x, e.y)) return;
     if (d > radius) return;
     const lowHp = e.maxHp ? clamp((e.maxHp - e.hp) / e.maxHp, 0, 1) * 12 : 0;
@@ -4202,6 +4269,7 @@ function explodeAt(x, y, team, radius, unitDmg, buildDmg) {
   if (S.shakeOn) S.shake = Math.min(2.4, (S.shake || 0) + 1.2);
   for (const e of [...S.units]) {
     if (e.hp <= 0 || e.garrisoned || isFriendlyTeam(e.team, team)) continue;
+    if (!canTarget({ team, antiAir: false }, e)) continue;
     if (Math.hypot(e.x - x, e.y - y) > radius) continue;
     damage(e, unitDmg, null);
   }
@@ -4455,6 +4523,7 @@ function solveOverlap() {
       if (arr[j].garrisoned) continue;
       const a = arr[i], b = arr[j];
       if (!!a.naval !== !!b.naval) continue;
+      if (!!a.air !== !!b.air) continue;
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
       const min = .54;
       if (d > .001 && d < min) {
@@ -4580,6 +4649,7 @@ function enemyHasBase() {
 }
 function kill(target) {
   if (target.dead) return;
+  if (target.air) { try { burst(target.x, target.y, 'dust', 14); } catch (_) {} }
   if (!S.mvp) S.mvp = { kills: 0, dmgB: 0, gold: 0 };
   if (target.naval && target.cargo && target.cargo.length) {
     const ids = target.cargo.slice();
@@ -6201,6 +6271,7 @@ function update(dt) {
     if (S.wave.timer <= 0) launchWave();
   }
   updateAdaptiveMusic(dt);
+  updateAirDefense(dt);
   updateTechBuildings(dt);
   campTick(dt);
   autoGatherTick(dt);
@@ -10527,6 +10598,8 @@ window.IronCrown = {
   unload: (ship, x, y) => unloadTransport(ship, x, y),
   navalBlocked: (x, y, r) => navalBlocked(x, y, r === undefined ? .34 : r),
   terrainAt: (x, y) => terrainAt(x, y),
+  canTarget: (a, t) => canTarget(a, t),
+  airDefenseTick: (n) => { for (let i=0;i<n;i++) updateAirDefense(1/20); return true; },
   walkBlocked: (x, y, r) => walkBlocked(x, y, r === undefined ? .34 : r),
   tick: (n) => { const k = n === undefined ? 1 : n; for (let i = 0; i < k; i++) { __rngMode = 'sim'; update(1/20); } __rngMode = 'vis'; return S.tick; },
   seed: (n) => { if (n !== undefined) { S.seed = n | 0; seedRngs(S.seed); } return S.seed; },
