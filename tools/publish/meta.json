@@ -1,6 +1,6 @@
 {
   "description": "铁与王冠 · Iron & Crown —— 中世纪红色警戒风格即时战略（Canvas 2D + Electron）",
-  "commitMessage": "v3.5.1 联机战书：复制自动附带中文文案、粘贴自动清洗中文与折行、未生成邀请码时的空指针友好提示",
-  "releaseName": "v3.5.1 联机战书",
-  "releaseBody": "## 铁与王冠 v3.5.1 · Windows x64 独立版\n\n解压后双击 `IronCrown.exe` 即可开玩，免安装、无需联网。\n\n- 压缩包：{SIZE_MB} MB\n- SHA256：`{SHA256}`\n- 运行环境：Windows 10 / 11 x64\n\n### 一键发战书\n\n点【复制】不再只复制一串代码，而是：\n\n```\n【铁与王冠】指挥官，我向你发起决斗！\n请复制以下整段代码，进入联机大厅「加入房间」应战：\n\n<长代码>\n```\n\n直接粘到微信/QQ 群即可。\n\n### 粘贴自动清洗\n\n对手把整段中文一起复制回来也没关系：\n- 自动剔除中文、全角标点、换行与空格\n- 用 base64 解码校验（必须是含 `sdp` 的 JSON），只提取真正的代码\n- 前缀被英文粘连时逐位尝试后缀\n\n### 修复\n\n- 未生成邀请码就点【连接对手】→ 提示「请先点击『生成邀请码』或『加入房间』」，不再报 `null is not an object`\n\n### 验收\n\n| 项 | 结果 |\n| --- | --- |\n| 战书含文案 + 原代码 | PASS |\n| 从战书整段回灌清洗 | PASS |\n| 折行 + 前后中文干扰 | PASS |\n| 空指针 → NO_PC 友好提示 | PASS |\n\n完整说明见 [README](https://github.com/{LOGIN}/{REPO}#readme)。"
+  "commitMessage": "v3.5.2 发布脚本加固：curl 重试、2xx 响应必须是 JSON（HTML 502 页判定失败）、资产上传 3 次重试与错误信息去标签截断",
+  "releaseName": "v3.5.2 最终封盘",
+  "releaseBody": "## 铁与王冠 v3.5.2 · Windows x64 独立版\n\n解压后双击 `IronCrown.exe` 即可开玩，免安装、无需联网。\n\n- 压缩包：{SIZE_MB} MB\n- SHA256：`{SHA256}`\n- 运行环境：Windows 10 / 11 x64\n\n### 本版内容\n\n这一版**只加固发布管线**，游戏内容与 v3.5.1 完全一致：\n\n- `push.ps1` 内置 GitHub 域名 IP 覆盖（绕开 DNS 污染），换网络自动用 `nslookup 8.8.8.8` 刷新\n- curl 自带 `--retry 3 --retry-all-errors`\n- **2xx 响应必须是 JSON**：以 `<` 开头的 HTML 页面（GitHub 502 Bad Gateway）一律判定为失败并重试，绝不把报错当成功\n- 资产上传独立 3 次重试，错误信息剥标签截断，不再灌满控制台\n\n### 核心玩法（沿用 v3.5.1）\n\n- 12 章三幕战役（第一章陆战 → 第二幕海战 → 第三幕空战）\n- 海陆空三军：码头/运兵船/弩炮战舰/冲角快船、狮鹫塔/侦察飞艇/狮鹫骑士/轰炸机、防空弩炮\n- 章节 Boss：第 8 章深渊海怪（缠绕/吸血/召唤）、第 12 章黑鸦之王飞行形态（酸液/召唤/狂暴/坠落濒死）\n- P2P 联机：一键战书文案 + 粘贴智能清洗 + Lockstep 帧同步\n\n### 验收\n\n| 项 | 结果 |\n| --- | --- |\n| 12 章三幕与科技锁矩阵 | PASS |\n| 海陆空混编 27 单位 1000 tick | 全 EQUAL |\n| 章节 Boss 全阶段 | PASS |\n| 联机战书复制/清洗/空指针 | PASS |\n| 经典 300 秒基线 | 零漂移 |\n\n完整说明见 [README](https://github.com/{LOGIN}/{REPO}#readme)。"
 }

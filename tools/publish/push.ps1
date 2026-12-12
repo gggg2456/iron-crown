@@ -77,7 +77,8 @@ function Invoke-Curl {
   $ip = $IpTable[$hostName]
   $curl = (Get-Command curl.exe -ErrorAction SilentlyContinue)
   if (-not $curl) { throw 'curl.exe not found (required for the DNS workaround)' }
-  $a = @('-s','-S','-L','--max-time','3600','-X',$Method,'-o',$OutFile,'-w','%{http_code}')
+  $a = @('-s','-S','-L','--max-time','3600','--retry','3','--retry-delay','2',
+         '--retry-all-errors','-X',$Method,'-o',$OutFile,'-w','%{http_code}')
   if ($ip) { $a += @('--resolve', "${hostName}:443:$ip") }
   foreach ($k in $H.Keys) { $a += @('-H', "${k}: $($H[$k])") }
   $a += @('-H', 'User-Agent: iron-crown-publisher')
@@ -109,7 +110,19 @@ function Api {
         $text = if (Test-Path -LiteralPath $tmpOut) { [IO.File]::ReadAllText($tmpOut) } else { '' }
         if ($code -ge 200 -and $code -lt 300) {
           if ([string]::IsNullOrWhiteSpace($text)) { return $null }
-          return ($text | ConvertFrom-Json)
+          $trim = $text.TrimStart()
+          # Guard: a 200/2xx that carries an HTML page is NOT success (GitHub 502 pages live here).
+          if ($trim.StartsWith('<') -or $trim -match '^<!DOCTYPE') {
+            $lastErr = "API $Method $Path returned non-JSON (HTML, status $code)"
+          } else {
+            try { return ($text | ConvertFrom-Json) }
+            catch { $lastErr = "API $Method $Path returned invalid JSON (status $code)" }
+          }
+        } else {
+          # keep the message short: strip tags so a 502 page does not flood the console
+          $brief = ($text -replace '<[^>]+>', ' ' -replace '\s+', ' ').Trim()
+          if ($brief.Length -gt 200) { $brief = $brief.Substring(0, 200) }
+          $lastErr = "API $Method $Path failed ($code): $brief"
         }
         if ($AllowStatus) { return [pscustomobject]@{ __status = $code; __error = $text } }
         $lastErr = "API $Method $Path failed ($code): $($text.Substring(0, [Math]::Min(300, $text.Length)))"
@@ -207,12 +220,24 @@ if (-not $SkipRelease) {
     $upd  = Api PATCH "/repos/$login/$RepoName/releases/$($rel.id)" @{ body = $body } -AllowStatus
     Write-Host ("==> uploading {0} ({1:N1} MB)" -f $zip.Name, ($zip.Length / 1MB))
     $uploadUrl = "https://uploads.github.com/repos/$login/$RepoName/releases/$($rel.id)/assets?name=$([uri]::EscapeDataString($zip.Name))"
-    $tmpUp = Join-Path $env:TEMP ("ic-up-" + [guid]::NewGuid().ToString('N') + ".json")
-    $code = Invoke-Curl -Method Post -Url $uploadUrl -BodyFile $zip.FullName -OutFile $tmpUp -ExtraHeaders @('Content-Type: application/zip')
-    $text = if (Test-Path -LiteralPath $tmpUp) { [IO.File]::ReadAllText($tmpUp) } else { '' }
-    Remove-Item -LiteralPath $tmpUp -ErrorAction SilentlyContinue
-    if ($code -lt 200 -or $code -ge 300) { throw "asset upload failed ($code): $text" }
-    $resp = $text | ConvertFrom-Json
+    $resp = $null
+    for ($u = 1; $u -le 3 -and -not $resp; $u++) {
+      $tmpUp = Join-Path $env:TEMP ("ic-up-" + [guid]::NewGuid().ToString('N') + ".json")
+      $code = Invoke-Curl -Method Post -Url $uploadUrl -BodyFile $zip.FullName -OutFile $tmpUp -ExtraHeaders @('Content-Type: application/zip')
+      $text = if (Test-Path -LiteralPath $tmpUp) { [IO.File]::ReadAllText($tmpUp) } else { '' }
+      Remove-Item -LiteralPath $tmpUp -ErrorAction SilentlyContinue
+      $trim = $text.TrimStart()
+      if ($code -ge 200 -and $code -lt 300 -and $trim -and -not $trim.StartsWith('<')) {
+        try { $resp = $text | ConvertFrom-Json } catch { $resp = $null }
+      }
+      if (-not $resp) {
+        $brief = ($text -replace '<[^>]+>', ' ' -replace '\s+', ' ').Trim()
+        if ($brief.Length -gt 160) { $brief = $brief.Substring(0, 160) }
+        Write-Host ("==> upload attempt {0} failed (HTTP {1}): {2}" -f $u, $code, $brief)
+        Start-Sleep -Seconds (3 * $u)
+      }
+    }
+    if (-not $resp) { throw 'asset upload failed after 3 attempts (GitHub returned a non-JSON/HTML page)' }
     Write-Host "==> asset uploaded: $($resp.browser_download_url)"
   }
 }
