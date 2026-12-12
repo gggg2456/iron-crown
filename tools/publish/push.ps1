@@ -81,8 +81,10 @@ function Invoke-Curl {
   $ip = $IpTable[$hostName]
   $curl = (Get-Command curl.exe -ErrorAction SilentlyContinue)
   if (-not $curl) { throw 'curl.exe not found (required for the DNS workaround)' }
+  # --ssl-no-revoke: Schannel on some Windows hosts answers curl error 56 on the
+  # CRL check even when the certificate is fine.
   $a = @('-s','-S','-L','--max-time','3600','--retry','3','--retry-delay','2',
-         '--retry-all-errors','-X',$Method,'-o',$OutFile,'-w','%{http_code}')
+         '--retry-all-errors','--ssl-no-revoke','-X',$Method,'-o',$OutFile,'-w','%{http_code}')
   if ($ip) { $a += @('--resolve', "${hostName}:443:$ip") }
   foreach ($k in $H.Keys) { $a += @('-H', "${k}: $($H[$k])") }
   $a += @('-H', 'User-Agent: iron-crown-publisher')

@@ -1,6 +1,6 @@
 {
   "description": "铁与王冠 · Iron & Crown —— 中世纪红色警戒风格即时战略（Canvas 2D + Electron）",
-  "commitMessage": "v3.5.3 修复联机页签遮挡：切到遭遇战时彻底隐藏战役章节列表，战役页签恢复显示；手机端一屏内可见开始按钮",
-  "releaseName": "v3.5.3 页签遮挡修复",
-  "releaseBody": "## 铁与王冠 v3.5.3 · Windows x64 独立版\n\n解压后双击 `IronCrown.exe` 即可开玩，免安装、无需联网。\n\n- 压缩包：{SIZE_MB} MB\n- SHA256：`{SHA256}`\n- 运行环境：Windows 10 / 11 x64\n\n### 修复\n\n- 切到【遭遇战】时，战役章节列表（第一幕/第二幕卡片）**彻底隐藏**，只显示资金、部队、地图、阵营分配、AI 难度\n- 切回【战役】时章节列表恢复，遭遇战设置隐藏\n- 手机端 390×844 一屏内可见【开始征战】按钮，无需滚动\n\n### 验证\n\n```\ninitial          campaign  chapter=false cfg=true\nskirmish         skirmish  chapter=true  cfg=false\nback             campaign  chapter=false cfg=true\nstart button @390x844: top 742 / bottom 816 / vh 844  visible\n```\n\n### 已知规划\n\n一键联机（房间号）评估已完成：可行，计划放在 v3.6.0，采用 PeerJS 公共信令 + 战书降级，不影响单机与离线。\n\n完整说明见 [README](https://github.com/{LOGIN}/{REPO}#readme)。"
+  "commitMessage": "v3.6.0 房间号联机：PeerJS 公共云信令、6 位房间号一键加入、撞号自动重试、云信令不可用自动降级到战书、单机零请求",
+  "releaseName": "v3.6.0 房间号联机",
+  "releaseBody": "## 铁与王冠 v3.6.0 · Windows x64 独立版\n\n解压后双击 `IronCrown.exe` 即可开玩，免安装、无需联网。\n\n- 压缩包：{SIZE_MB} MB\n- SHA256：`{SHA256}`\n- 运行环境：Windows 10 / 11 x64\n\n### 房间号联机（免复制长代码）\n\n- 房主点【创建房间】→ 得到 **6 位房间号**（如 `93JFHG`）→ 一键复制发群\n- 朋友点【加入房间】→ 输入 6 位码 → 直连开战\n- 房间号由 `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`（去掉易混 O/0/I/1）生成，共 36^6 ≈ 22 亿组合\n- 底层仍是 WebRTC P2P：云信令只交换 SDP，战斗数据不过服务器\n\n### 智能降级\n\n- 云信令超时/报错/断网 → 自动弹出「云信令暂时不可用，请使用备用的『复制战书』方式联机。」并切到战书面板\n- **单机模式零请求**：PeerJS 只在你点创建/加入时才动态加载（已内置 `vendor/peerjs.min.js`，离线可用）\n\n### 撞号与错误提示\n\n- 房间号被占用 → 自动换码重试（最多 5 次）\n- 加入时房间不存在 → 红字「房间不存在或已满」\n\n### 验收\n\n| 项 | 结果 |\n| --- | --- |\n| 单机模式 peerjs 请求 | **0** |\n| 真实云信令建房/加入 | 房间号 `93JFHG`，双方 online |\n| 100 / 300 / 600 tick digest | **全 EQUAL** |\n| 降级文案与战书面板 | 正常弹出 |\n\n完整说明见 [README](https://github.com/{LOGIN}/{REPO}#readme)。"
 }

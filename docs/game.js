@@ -2780,6 +2780,86 @@ function resetWorld() {
 /* ===== P2P 联机（第一阶段：手动信令 + Lockstep） ===== */
 let NET_DELAY = 3;            // 输入缓冲：指令提前 N tick 下发（房主下发，双方一致）
 const NET_DIGEST_EVERY = 100; // 每 100 tick 交换一次状态摘要
+const ROOM_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const ROOM_PREFIX = 'ic-';
+const PEER_CFG = {
+  debug: 0,
+  config: { iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ] }
+};
+function makeRoomCode() {
+  let out = '';
+  for (let i = 0; i < 6; i++) out += ROOM_ABC[Math.floor(Math.random() * ROOM_ABC.length)];
+  return out;
+}
+function loadPeerLib() {
+  if (window.Peer) return Promise.resolve(window.Peer);
+  if (window.__PEER_MOCK) return Promise.resolve(window.__PEER_MOCK);
+  if (loadPeerLib._p) return loadPeerLib._p;
+  loadPeerLib._p = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'vendor/peerjs.min.js';
+    sc.async = true;
+    const timer = setTimeout(() => reject(new Error('peerjs-load-timeout')), 12000);
+    sc.onload = () => { clearTimeout(timer); window.Peer ? resolve(window.Peer) : reject(new Error('peerjs-missing')); };
+    sc.onerror = () => { clearTimeout(timer); reject(new Error('peerjs-load-failed')); };
+    document.head.appendChild(sc);
+  });
+  return loadPeerLib._p;
+}
+function waitPeerOpen(peer, ms) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
+    const timer = setTimeout(() => finish('timeout'), ms);
+    peer.on('open', () => finish(true));
+    peer.on('error', (e) => {
+      const t = (e && (e.type || e.message)) || 'peer-error';
+      finish(t === 'unavailable-id' || t === 'unavailable_id' ? 'unavailable-id' : t);
+    });
+  });
+}
+function waitConnOpen(conn, ms) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } };
+    const timer = setTimeout(() => finish('timeout'), ms);
+    conn.on('open', () => finish(true));
+    conn.on('error', (e) => finish((e && (e.type || e.message)) || 'conn-error'));
+  });
+}
+/* PeerJS 的 DataConnection 适配成 Net 认识的 DataChannel 形状 */
+function adaptPeerConn(conn) {
+  const ad = {
+    readyState: 'connecting',
+    send(d) { try { conn.send(d); } catch (_) {} },
+    onopen: null, onmessage: null, onclose: null
+  };
+  const fireOpen = () => { ad.readyState = 'open'; ad.onopen && ad.onopen(); };
+  conn.on('open', fireOpen);
+  // 拨号方可能在适配器挂上之前就已 open（PeerJS 很快）→ 用 conn.open 补一次
+  if (conn.open) setTimeout(fireOpen, 0);
+  conn.on('data', (d) => {
+    ad.onmessage && ad.onmessage({ data: typeof d === 'string' ? d : JSON.stringify(d) });
+  });
+  conn.on('close', () => { ad.readyState = 'closed'; ad.onclose && ad.onclose(); });
+  conn.on('error', () => { ad.readyState = 'closed'; ad.onclose && ad.onclose(); });
+  return ad;
+}
+function netDegrade(reason) {
+  console.warn('[net] degrade:', reason);
+  S.netDegraded = reason || 'unknown';
+  const box = document.getElementById('net-degrade');
+  if (box) { box.hidden = false; box.textContent = '云信令暂时不可用，请使用备用的『复制战书』方式联机。'; }
+  netStatus('云信令不可用，已切换到战书模式', true);
+  toast('云信令暂时不可用，已切到战书模式', 'warn', 'scroll');
+  const war = document.getElementById('net-war');
+  if (war) war.hidden = false;
+}
+
 const Net = {
   online: false, applying: false, id: 1, pc: null, dc: null, role: null,
   tick: 0, pending: [], inbox: {}, seq: 0, peerDigest: {},
@@ -2863,6 +2943,50 @@ const Net = {
       else if (m.type === 'bye') netStatus('对手已断开', true);
     };
     dc.onclose = () => { this.online = false; netStatus('连接已关闭', true); };
+  },
+  /* ---- 房间号模式（PeerJS 公共云信令；失败即降级） ---- */
+  async hostRoom() {
+    const Peer = await loadPeerLib();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = makeRoomCode();
+      const peer = new Peer(ROOM_PREFIX + code, PEER_CFG);
+      const ok = await waitPeerOpen(peer, 9000);
+      if (ok === 'unavailable-id') { try { peer.destroy(); } catch (_) {} continue; }
+      if (ok !== true) { try { peer.destroy(); } catch (_) {} throw new Error(String(ok)); }
+      this.peer = peer;
+      this.role = 'host'; this.id = 1; this.peerBusy = false;
+      peer.on('connection', conn => {
+        if (this.peerBusy) { try { conn.close(); } catch (_) {} return; }
+        this.peerBusy = true;
+        this.setupDc(adaptPeerConn(conn));
+      });
+      peer.on('error', (e) => { if (e && e.type === 'network') netDegrade('network'); });
+      return code;
+    }
+    throw new Error('room-collision');
+  },
+  async joinRoom(code) {
+    const clean = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (clean.length !== 6) throw new Error('bad-code');
+    const Peer = await loadPeerLib();
+    const peer = new Peer(PEER_CFG);
+    const ok = await waitPeerOpen(peer, 9000);
+    if (ok !== true) { try { peer.destroy(); } catch (_) {} throw new Error(String(ok)); }
+    this.peer = peer;
+    this.role = 'guest'; this.id = 2;
+    const conn = peer.connect(ROOM_PREFIX + clean, { reliable: true });
+    const cok = await waitConnOpen(conn, 12000);
+    if (cok !== true) {
+      try { peer.destroy(); } catch (_) {}
+      throw new Error(cok === 'peer-unavailable' ? 'room-not-found' : String(cok));
+    }
+    this.peerBusy = true;
+    this.setupDc(adaptPeerConn(conn));
+    return true;
+  },
+  destroyRoom() {
+    try { this.peer && this.peer.destroy(); } catch (_) {}
+    this.peer = null; this.peerBusy = false;
   },
   async createOffer() {
     this.role = 'host'; this.id = 1;
@@ -10115,6 +10239,51 @@ function bindUI() {
   }));
   const delaySel = $('#net-delay');
   if (delaySel) delaySel.addEventListener('change', () => IronCrown.net.setDelay(parseInt(delaySel.value, 10)));
+  /* —— 房间号联机 —— */
+  bindPress($('#room-create'), async () => {
+    $('#room-host-pane').hidden = true; $('#room-join-pane').hidden = true;
+    netStatus('正在连接云信令…', false);
+    try {
+      const code = await IronCrown.net.hostRoom();
+      const el = $('#room-code'); if (el) el.textContent = code;
+      $('#room-host-pane').hidden = false;
+      netStatus('房间已创建：把房间号发给朋友', false);
+      Sound.play('ui');
+    } catch (e) {
+      netDegrade(e.message);
+    }
+  });
+  bindPress($('#room-join-btn'), () => {
+    $('#room-join-pane').hidden = false;
+    $('#room-host-pane').hidden = true;
+    const inp = $('#room-input'); if (inp) inp.focus();
+  });
+  bindPress($('#room-connect'), async () => {
+    const inp = $('#room-input');
+    const code = (inp && inp.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (code.length !== 6) { netStatus('房间号是 6 位，请检查', true); return; }
+    netStatus('正在连接房间 ' + code + '…', false);
+    try {
+      await IronCrown.net.joinRoom(code);
+      netStatus('已连接，等待对手开局…', false);
+    } catch (e) {
+      const m = e.message === 'room-not-found' ? '房间不存在或已满'
+        : e.message === 'bad-code' ? '房间号格式不对'
+        : e.message === 'peerjs-load-failed' ? '云信令组件加载失败'
+        : '云信令暂时不可用';
+      netStatus(m, true);
+      toast(m, 'warn', 'scroll');
+      if (e.message !== 'room-not-found') netDegrade(e.message);
+    }
+  });
+  bindPress($('#room-copy'), () => {
+    const code = ($('#room-code') || {}).textContent || '';
+    if (!code || code === '------') return;
+    const text = `【铁与王冠】联机房间号：${code}\n进入【联机 → 加入房间】输入即可开战。`;
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    try { document.execCommand('copy'); } catch (_) {}
+    toast('房间号已复制，去群里发吧', '', 'scroll');
+  });
   bindPress($('#net-make-offer'), async () => {
     try {
       netStatus('正在收集网络候选…', false);
@@ -11043,6 +11212,11 @@ window.IronCrown = {
   seed: (n) => { if (n !== undefined) { S.seed = n | 0; seedRngs(S.seed); } return S.seed; },
   net: {
     warText: (code, kind) => Net.warText(code, kind),
+    hostRoom: () => Net.hostRoom(),
+    joinRoom: (c) => Net.joinRoom(c),
+    makeRoomCode: () => makeRoomCode(),
+    degradeReason: () => window.__ic && window.__ic.netDegraded || null,
+    degradeTest: (r) => { netDegrade(r || 'test'); return true; },
     encode: (o) => Net.encode(o),
     extractCode: (t) => Net.extractCode(t),
     acceptAnswerRaw: (c) => Net.acceptAnswer(c),

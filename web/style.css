@@ -1632,3 +1632,38 @@ body.touch-ui .tut-task { top: 44px; }
 .chapter-card.current .cc-state { color: #9ad0ff; }
 .dev-skip { margin-top: 6px; width: 100%; padding: 5px; font-size: 10px;
   color: #ffb3a0; background: rgba(90,20,14,.35); border: 1px solid rgba(220,80,60,.5); border-radius: 2px; }
+
+
+/* ===== v3.6.0 房间号联机 ===== */
+.room-box {
+  margin: 10px 0 12px; padding: 10px;
+  border: 1px solid rgba(120,200,255,.35); border-radius: 4px;
+  background: linear-gradient(180deg, rgba(14,40,58,.55), rgba(8,18,26,.5));
+}
+.room-title { font-size: 12px; color: #cfe6ff; letter-spacing: .06em; margin-bottom: 8px; }
+.room-title span { font-size: 10px; color: #7fa6c0; }
+.room-actions { display: flex; gap: 8px; }
+.room-actions .btn { flex: 1; min-height: 40px; }
+.room-pane { margin-top: 10px; }
+.room-code-row { display: flex; gap: 8px; align-items: center; }
+.room-code {
+  flex: 1; text-align: center; padding: 8px 0; font-family: var(--font-en);
+  font-size: 26px; letter-spacing: .18em; color: #ffe6b2;
+  background: rgba(0,0,0,.45); border: 1px dashed rgba(240,209,138,.5); border-radius: 3px;
+}
+.room-input {
+  flex: 1; padding: 9px 10px; font-family: var(--font-en); font-size: 22px;
+  letter-spacing: .2em; text-align: center; text-transform: uppercase;
+  color: #ffe6b2; background: rgba(0,0,0,.45);
+  border: 1px solid rgba(240,209,138,.45); border-radius: 3px;
+}
+.net-degrade {
+  margin-top: 10px; padding: 8px 10px; font-size: 11px;
+  color: #ffb3a0; background: rgba(90,20,14,.42); border-left: 2px solid #d0553f;
+}
+.net-war { opacity: .95; }
+@media (max-width: 760px) {
+  .room-code { font-size: 22px; }
+  .room-input { font-size: 19px; }
+  .room-actions .btn { min-height: 46px; }
+}
