@@ -716,36 +716,57 @@ const VISION_B = {
 
 const BASE_UNLOCKED = ['house', 'barracks', 'workshop', 'market', 'cathedral', 'tower', 'wall', 'fountain', 'peasant', 'spearman', 'swordsman', 'crossbowman', 'archer', 'knight', 'hero', 'ram', 'catapult', 'scorpion', 'baseVehicle', 'mill', 'forge', 'sunAltar', 'stormSpire', 'plagueWell', 'watchtower', 'drumTower', 'dog', 'lancer', 'javelineer', 'fanatic', 'spy'];
 const LEVELS = [
-  {
-    name: '边境的余烬', trait: '掠夺成性',
+  // ===== 第一幕：王国之泪（纯陆战） =====
+  { act: 1, name: '边境的余烬', trait: '掠夺成性', brief: '用步兵守住营地，打退第一波黑鸦掠夺者。',
     desc: '黑鸦掠夺者成群结队，但甲胄单薄。第一波攻势来得稍晚。',
     firstAdd: 15, everyAdd: 15, extra: 0, trainMul: 1.15,
-    mods: { hp: 1, dmg: 1, speed: 1 }, reward: 'halberdier', rewardName: '长戟兵', map: 'border'
-  },
-  {
-    name: '铁鸦重甲', trait: '重甲',
+    mods: { hp: 1, dmg: 1, speed: 1 }, reward: 'halberdier', rewardName: '长戟兵', map: 'border' },
+  { act: 1, name: '铁鸦重甲', trait: '重甲', brief: '造出车厂，用攻城器械撕开重甲。',
     desc: '黑鸦铁卫换上厚甲，生命 +35%、伤害 +5%，但行进迟缓。',
     firstAdd: 10, everyAdd: 8, extra: 1, trainMul: 1.05,
-    mods: { hp: 1.35, dmg: 1.05, speed: .9 }, reward: 'priest', rewardName: '战地祭司', map: 'highland'
-  },
-  {
-    name: '群鸦奔袭', trait: '疾行',
+    mods: { hp: 1.35, dmg: 1.05, speed: .9 }, reward: 'priest', rewardName: '战地祭司', map: 'highland' },
+  { act: 1, name: '群鸦奔袭', trait: '疾行', brief: '守住高地与沼泽两条战线。',
     desc: '敌军移速 +25%，出兵间隔更短，波次规模增加。',
     firstAdd: 0, everyAdd: 0, extra: 2, trainMul: .78,
-    mods: { hp: 1.08, dmg: 1, speed: 1.25 }, reward: 'armory', rewardName: '军械库', map: 'marsh'
-  },
-  {
-    name: '瘟疫投石', trait: '淬毒',
+    mods: { hp: 1.08, dmg: 1, speed: 1.25 }, reward: 'armory', rewardName: '军械库', map: 'marsh' },
+  { act: 1, name: '瘟疫投石', trait: '淬毒', brief: '抢下中立医院与铁匠铺，扛住毒雾。',
     desc: '黑鸦攻城队淬毒箭矢，伤害 +30%，生命 +20%。',
     firstAdd: -5, everyAdd: -5, extra: 3, trainMul: .9,
-    mods: { hp: 1.2, dmg: 1.3, speed: 1 }, reward: 'ballista', rewardName: '弩炮塔', map: 'ash'
-  },
-  {
-    name: '黑鸦之王', trait: '王者之怒',
-    desc: '黑鸦之王亲征：生命 +55%、伤害 +45%。这是最后一战。',
-    firstAdd: -10, everyAdd: -10, extra: 4, trainMul: .85,
-    mods: { hp: 1.55, dmg: 1.45, speed: 1.1 }, reward: null, rewardName: '', map: 'throne'
-  }
+    mods: { hp: 1.2, dmg: 1.3, speed: 1 }, reward: 'ballista', rewardName: '弩炮塔', map: 'ash' },
+  // ===== 第二幕：怒海狂涛（海军） =====
+  { act: 2, name: '跨海远征', trait: '远洋舰队', brief: '建码头，造运兵船，把部队送到对岸。',
+    desc: '全图皆为海岛，唯有码头能带你渡过这片海。',
+    firstAdd: 0, everyAdd: 6, extra: 2, trainMul: 1.0,
+    mods: { hp: 1.15, dmg: 1.1, speed: 1 }, reward: null, rewardName: '', map: 'ocean' },
+  { act: 2, name: '夺岛战役', trait: '制海权', brief: '夺取制海权：冲角船撞沉敌舰，弩炮舰轰岸。',
+    desc: '黑鸦舰队盘踞岛链，必须先打掉他们的船。',
+    firstAdd: -5, everyAdd: 4, extra: 3, trainMul: .95,
+    mods: { hp: 1.2, dmg: 1.15, speed: 1.05 }, reward: null, rewardName: '', map: 'islands' },
+  { act: 2, name: '滩头血战', trait: '滩头要塞', brief: '用舰炮压制岸防，掩护运兵船卸载。',
+    desc: '敌军在浅水区沿岸布防大量箭塔，抢滩即是血战。',
+    firstAdd: -8, everyAdd: 2, extra: 4, trainMul: .92,
+    mods: { hp: 1.25, dmg: 1.2, speed: 1 }, reward: null, rewardName: '', map: 'beach' },
+  { act: 2, name: '深海巨兽', trait: '海怪', brief: '避开或击杀深海巨兽，保住舰队。',
+    desc: '航行途中，海面下有东西跟着你们。',
+    firstAdd: -10, everyAdd: 0, extra: 5, trainMul: .9,
+    mods: { hp: 1.3, dmg: 1.25, speed: 1.05 }, reward: null, rewardName: '', map: 'islands' },
+  // ===== 第三幕：苍穹之怒（空军与终局） =====
+  { act: 3, name: '鹰击长空', trait: '制空', brief: '建狮鹫塔，用空军越过高山打击敌军后方。',
+    desc: '敌军占据峡谷高地，陆军无法突破，只有天空是空路。',
+    firstAdd: -8, everyAdd: -2, extra: 4, trainMul: .9,
+    mods: { hp: 1.3, dmg: 1.25, speed: 1.05 }, reward: null, rewardName: '', map: 'canyon' },
+  { act: 3, name: '防空警报', trait: '空袭', brief: '大量建造防空弩炮，击落轰炸机群。',
+    desc: '黑鸦开始空袭你的主堡，天空不再安全。',
+    firstAdd: -10, everyAdd: -2, extra: 5, trainMul: .88,
+    mods: { hp: 1.35, dmg: 1.3, speed: 1.05 }, reward: null, rewardName: '', map: 'canyon' },
+  { act: 3, name: '浮空要塞', trait: '要塞', brief: '海陆空三军协同：舰炮轰外围、陆军登陆、空军点杀防空。',
+    desc: '要塞四周环水，防空火力密布，任何单一兵种都无法取胜。',
+    firstAdd: -12, everyAdd: -4, extra: 6, trainMul: .85,
+    mods: { hp: 1.4, dmg: 1.35, speed: 1.05 }, reward: null, rewardName: '', map: 'skyfort' },
+  { act: 3, name: '黑鸦之王·终局', trait: '龙焰', brief: '击溃王座守军，并在黑鸦之王骑龙升空后将他击落。',
+    desc: '黑鸦之王退守王座。当他的血量跌至 30%，巨龙将载着他升空。',
+    firstAdd: -15, everyAdd: -6, extra: 8, trainMul: .82,
+    mods: { hp: 1.55, dmg: 1.45, speed: 1.1 }, reward: null, rewardName: '', map: 'throne' }
 ];
 /* ------------- main storyline ------------- */
 const STORY = [
@@ -867,6 +888,71 @@ function teamColorOf(o, kind) {
 }
 
 const MAP_THEMES = {
+  ocean: {
+    name: '远洋航道',
+    greens: ['#3d4a3a', '#46543f', '#4f5d46', '#354132', '#414e38'],
+    grassA: 'rgba(104,120,80,.38)', grassB: 'rgba(40,52,36,.5)',
+    water: 'rgba(34,74,96,.92)', marsh: 'rgba(52,64,48,.55)', road: 'rgba(140,120,80,.14)',
+    clearing: ['rgba(110,96,64,.45)', 'rgba(88,76,52,.22)', 'rgba(88,76,52,0)'],
+    waterAreas: [[24, 24, 34, 34]], marshAreas: [],
+    roads: [[[8, 32], [16, 28], [24, 24]]],
+    forests: [[6, 12, 3], [10, 42, 3], [44, 10, 3], [40, 44, 3]],
+    gold: [[12, 32], [10, 16], [46, 12], [44, 34], [30, 8], [26, 46]],
+    clearings: [[9, 32, 7], [44, 12, 7]],
+    tech: [{ type: 'oilWell', at: [[16, 20]] }, { type: 'watchTower', at: [[40, 30]] }]
+  },
+  islands: {
+    name: '群岛链',
+    greens: ['#3f4d3e', '#485743', '#51604a', '#37442f', '#43513b'],
+    grassA: 'rgba(108,126,82,.38)', grassB: 'rgba(42,56,38,.5)',
+    water: 'rgba(36,78,98,.92)', marsh: 'rgba(54,66,50,.55)', road: 'rgba(142,122,82,.12)',
+    clearing: ['rgba(112,98,66,.45)', 'rgba(88,76,52,.22)', 'rgba(88,76,52,0)'],
+    waterAreas: [[18, 18, 14, 14], [40, 34, 12, 12]], marshAreas: [],
+    roads: [[[6, 30], [14, 24], [22, 18]]],
+    forests: [[6, 12, 2], [12, 44, 2], [44, 12, 2]],
+    gold: [[10, 30], [14, 20], [44, 14], [40, 38], [26, 44]],
+    clearings: [[9, 30, 6], [44, 14, 6]],
+    tech: [{ type: 'hospital', at: [[24, 40]] }, { type: 'oilWell', at: [[38, 20]] }]
+  },
+  beach: {
+    name: '血沙滩头',
+    greens: ['#4a4a3a', '#535243', '#5c5b4a', '#42412f', '#4e4d3c'],
+    grassA: 'rgba(120,116,88,.34)', grassB: 'rgba(44,48,38,.5)',
+    water: 'rgba(38,84,104,.92)', marsh: 'rgba(58,66,50,.5)', road: 'rgba(150,130,92,.12)',
+    clearing: ['rgba(126,108,76,.45)', 'rgba(92,80,56,.22)', 'rgba(92,80,56,0)'],
+    waterAreas: [[6, 26, 42, 10]], marshAreas: [[6, 24, 42, 4]],
+    roads: [[[8, 34], [22, 32], [36, 34]]],
+    forests: [[4, 10, 2], [16, 8, 2], [38, 10, 2]],
+    gold: [[10, 34], [14, 40], [36, 34], [40, 40]],
+    clearings: [[10, 36, 8], [36, 36, 8]],
+    tech: [{ type: 'hospital', at: [[24, 38]] }, { type: 'smithy', at: [[30, 8]] }]
+  },
+  canyon: {
+    name: '风啸峡谷',
+    greens: ['#4b4636', '#554f3d', '#5e5745', '#423d2e', '#4f493a'],
+    grassA: 'rgba(132,118,84,.34)', grassB: 'rgba(48,44,32,.5)',
+    water: 'rgba(44,80,92,.82)', marsh: 'rgba(60,56,42,.5)', road: 'rgba(152,130,90,.14)',
+    clearing: ['rgba(126,110,76,.45)', 'rgba(92,80,56,.22)', 'rgba(92,80,56,0)'],
+    waterAreas: [[28, 28, 6, 4]], marshAreas: [[14, 14, 5, 3]],
+    roads: [[[8, 34], [20, 26], [34, 14]]],
+    forests: [[6, 8, 3], [40, 40, 3], [12, 40, 2], [40, 8, 2]],
+    gold: [[12, 32], [34, 12], [10, 16], [36, 34], [22, 8], [24, 40]],
+    clearings: [[9, 32, 7], [34, 12, 7], [22, 22, 3]],
+    tech: [{ type: 'smithy', at: [[22, 22]] }, { type: 'watchTower', at: [[30, 30]] }]
+  },
+  skyfort: {
+    name: '浮空要塞',
+    greens: ['#41473f', '#4a5148', '#535a51', '#363c35', '#454c44'],
+    grassA: 'rgba(116,126,106,.3)', grassB: 'rgba(40,46,40,.5)',
+    water: 'rgba(32,70,94,.94)', marsh: 'rgba(52,60,50,.5)', road: 'rgba(146,140,120,.14)',
+    clearing: ['rgba(118,110,92,.4)', 'rgba(86,80,66,.2)', 'rgba(86,80,66,0)'],
+    waterAreas: [[20, 20, 10, 10]], marshAreas: [],
+    roads: [[[22, 22], [32, 32], [42, 42]]],
+    forests: [[6, 12, 3], [12, 42, 3], [40, 10, 3], [44, 40, 3]],
+    gold: [[12, 32], [10, 14], [44, 12], [42, 36]],
+    clearings: [[9, 32, 7], [44, 12, 7]],
+    tech: [{ type: 'watchTower', at: [[24, 24]] }, { type: 'hospital', at: [[30, 30]] }]
+  },
   border: {
     name: '边境河谷',
     greens: ['#485a34', '#50643a', '#586e3f', '#42532f', '#4d6036'],
@@ -1305,11 +1391,31 @@ function currentLevel() {
 function isUnlocked(key) { return S.unlocked.has(key); }
 /* 主线科技树：按章节累计解锁（遭遇战仍全解锁） */
 const CHAPTER_TECHS = [
+  // 1 步兵防守
   { b: ['keep', 'house', 'barracks', 'tower'], u: ['peasant', 'spearman', 'swordsman'] },
-  { b: ['fountain', 'workshop', 'market', 'wall'], u: ['archer', 'crossbowman', 'baseVehicle', 'ram'] },
-  { b: ['cathedral', 'armory'], u: ['knight', 'priest', 'halberdier'] },
-  { b: ['ballista', 'watchtower', 'mill', 'forge'], u: ['catapult', 'scorpion', 'spy', 'dog'] },
-  { b: ['sunAltar', 'stormSpire', 'plagueWell', 'drumTower'], u: ['hero', 'fanatic', 'lancer', 'javelineer'] }
+  // 2 车厂 / 攻城
+  { b: ['workshop'], u: ['ram', 'baseVehicle'] },
+  // 3 远程与高地
+  { b: ['armory'], u: ['archer', 'crossbowman'] },
+  // 4 中立争夺
+  { b: ['market', 'fountain'], u: ['priest'] },
+  // 5 海军：码头 + 运兵船
+  { b: ['dock'], u: ['transport', 'ramShip'] },
+  // 6 制海权
+  { b: [], u: ['ballistaShip'] },
+  // 7 滩头工事
+  { b: ['wall', 'watchtower'], u: ['halberdier'] },
+  // 8 深海
+  { b: ['cathedral'], u: [] },
+  // 9 空军：狮鹫塔
+  { b: ['griffinTower'], u: ['scoutBalloon', 'griffinKnight'] },
+  // 10 防空
+  { b: ['aaBallista'], u: ['bomber'] },
+  // 11 要塞
+  { b: ['mill', 'forge'], u: ['hero'] },
+  // 12 终局全解锁
+  { b: ['sunAltar', 'stormSpire', 'plagueWell', 'drumTower', 'ballista', 'cathedral'],
+    u: ['fanatic', 'lancer', 'knight', 'javelineer', 'catapult', 'scorpion'] }
 ];
 function refreshUnlocked() {
   S.unlocked = new Set(BASE_UNLOCKED);
@@ -2834,6 +2940,34 @@ function netIssueMove(kind, sx, sy) {
   return true;
 }
 
+/* ===== 12 章突发事件表（每章 2 条，数据驱动） ===== */
+const CHAPTER_EVENTS = [
+  { c: 1, at: 100, t: '黑鸦斥候逼近', s: '发现敌军斥候！', u: 'spearman', n: 3 },
+  { c: 1, at: 220, t: '掠夺者突袭', s: '他们冲营地来了，顶住！', u: 'swordsman', n: 4 },
+  { c: 2, at: 120, t: '铁鸦重甲压境', s: '重甲部队正在推进！', u: 'knight', n: 3 },
+  { c: 2, at: 260, t: '攻城锤出阵', s: '他们带了攻城锤！', u: 'ram', n: 2 },
+  { c: 3, at: 110, t: '两翼包抄', s: '敌军从两翼包过来了！', u: 'spearman', n: 5 },
+  { c: 3, at: 240, t: '疾行突袭', s: '他们跑得很快，注意侧翼！', u: 'swordsman', n: 5 },
+  { c: 4, at: 130, t: '毒雾投石', s: '检测到毒雾，准备承受持续伤害！', u: 'catapult', n: 2 },
+  { c: 4, at: 270, t: '瘟疫扩散', s: '瘟疫在扩散，拿下医院！', u: 'priest', n: 3 },
+  { c: 5, at: 120, t: '黑鸦舰队逼近', s: '警告！黑鸦舰队正在逼近！', u: 'ramShip', n: 2 },
+  { c: 5, at: 280, t: '登陆点暴露', s: '他们发现了我们的登陆点！', u: 'spearman', n: 5 },
+  { c: 6, at: 120, t: '敌舰出击', s: '敌舰队离开港口了！', u: 'ballistaShip', n: 2 },
+  { c: 6, at: 260, t: '冲角船突袭', s: '小心冲角船撞击！', u: 'ramShip', n: 3 },
+  { c: 7, at: 110, t: '岸防炮火', s: '岸防箭塔开火了！', u: 'archer', n: 5 },
+  { c: 7, at: 250, t: '滩头增援', s: '他们在滩头增兵了！', u: 'knight', n: 4 },
+  { c: 8, at: 150, t: '深海巨兽', s: '海面下有东西……小心舰队！', u: 'ramShip', n: 2 },
+  { c: 8, at: 300, t: '海怪撞击', s: '船体受损，快修！', u: 'ballistaShip', n: 2 },
+  { c: 9, at: 120, t: '高地守军', s: '常规部队上不去，用空军！', u: 'archer', n: 5 },
+  { c: 9, at: 260, t: '峡谷伏击', s: '峡谷里有伏兵！', u: 'swordsman', n: 5 },
+  { c: 10, at: 110, t: '空袭警报', s: '防空火力不足！轰炸机来了！', u: 'bomber', n: 2 },
+  { c: 10, at: 250, t: '第二波空袭', s: '又有轰炸机群！', u: 'bomber', n: 3 },
+  { c: 11, at: 120, t: '要塞炮击', s: '要塞开始炮击，舰队散开！', u: 'ballistaShip', n: 2 },
+  { c: 11, at: 280, t: '防空火力', s: '注意要塞防空，空军绕行！', u: 'griffinKnight', n: 3 },
+  { c: 12, at: 140, t: '王座守卫', s: '王座守卫出动了！', u: 'knight', n: 5 },
+  { c: 12, at: 300, t: '龙焰降临', s: '黑鸦之王升空了！', u: 'bomber', n: 2 }
+];
+
 /* ===== 战役突发事件（警报 / 红光 / TTS / 任务条） ===== */
 const CAMP_EVENTS = [];
 function campEvent(def) { CAMP_EVENTS.push(def); }
@@ -2917,6 +3051,25 @@ function campTick(dt) {
   S.campCheckT = (S.campCheckT || 0) - dt;
   if (S.campCheckT > 0) return;
   S.campCheckT = .5;
+  for (const ce of CHAPTER_EVENTS) {
+    if (ce.c !== (S.campaignLevel + 1)) continue;
+    const key = 'ce' + ce.c + '_' + ce.at;
+    if (campFired(key)) continue;
+    if (S.time < ce.at) continue;
+    campMark(key);
+    campAlarm(ce.t, ce.s);
+    const base = S.buildings.find(b => b.team === ENEMY && b.type === 'keep')
+      || S.units.find(u => u.team === ENEMY && u.hp > 0);
+    if (base) {
+      for (let i = 0; i < ce.n; i++) {
+        const a = i * .9;
+        const u = addUnit(ce.u, ENEMY,
+          clamp(base.x + Math.cos(a) * 4, 1, MAP - 2),
+          clamp(base.y + Math.sin(a) * 4, 1, MAP - 2));
+        if (u) u.order = { type: 'attackMove', x: base.x, y: base.y };
+      }
+    }
+  }
   for (const ev of CAMP_EVENTS) {
     if (ev.chapter !== (S.campaignLevel + 1)) continue;
     if (campFired(ev.id)) continue;
@@ -10632,6 +10785,18 @@ window.IronCrown = {
     return { tick: S.tick || 0, hash: (h >>> 0).toString(16), len: str.length, rng: rngState() };
   },
   isUnlocked: (k) => isUnlocked(k),
+  levels: () => LEVELS.map(l => ({ act: l.act, name: l.name, map: l.map })),
+  chapterEvents: () => CHAPTER_EVENTS.map(e => ({ c: e.c, at: e.at, t: e.t })),
+  setChapter: (lv) => {
+    S.campaignLevel = Math.max(0, Math.min(11, lv | 0));
+    refreshUnlocked();
+    return S.campaignLevel;
+  },
+  unlockAt: (lv, k) => {
+    const old = S.campaignLevel; S.campaignLevel = lv; refreshUnlocked();
+    const r = isUnlocked(k); S.campaignLevel = old; refreshUnlocked(); return r;
+  },
+  startChapter: (lv) => { IronCrown.setChapter(lv); S.run = 'campaign'; S.tutorial = false; startGame(); return S.mode; },
   tutGrant: () => { tutGrantAirstrike(); return S.superKey; },
   renderSlots: () => { try { renderSlotTable(); return 'ok'; } catch (e) { return 'ERR ' + e.message; } },
   tutDebug: () => { const st = tutSteps()[S.tutStep]; let done = null, err = null;
