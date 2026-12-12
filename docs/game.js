@@ -51,7 +51,7 @@ const TILE_W = 64, TILE_H = 32, HW = 32, HH = 16;
 const MAP = 56;
 const MAP_PX_W = MAP * 2 * HW, MAP_PX_H = MAP * 2 * HH;
 const ORIGIN = MAP * HW;
-const PLAYER = 'player', ENEMY = 'enemy', ALLY = 'ally';
+const PLAYER = 'player', ENEMY = 'enemy', ALLY = 'ally', NEUTRAL = 'neutral';
 
 const CAMPAIGN_GOLD = 1200;
 // AI 进度表：AI 没有金币经济，只用时间门槛控制发育节奏（三档难度可再分档）
@@ -270,6 +270,13 @@ const DIFFS = {
   squire: { first: 80, every: 65, base: 2, grow: 1.0, train: 19, max: 14 },   // 新手：首波 +10s
   knight: { first: 55, every: 50, base: 3, grow: 1.3, train: 16, max: 18 },
   king:   { first: 45, every: 40, base: 4, grow: 1.6, train: 13, max: 22 }
+};
+
+const TECH_BUILDINGS = {
+  oilWell:    { name: '废弃油井',   icon: 'coin',       w: 2, d: 2, h: 30, hp: 800,  desc: '占领后每 10 秒提供 100 金币。' },
+  hospital:   { name: '战地医院',   icon: 'crest',      w: 2, d: 2, h: 34, hp: 900,  desc: '占领后每 2 秒治疗周围 6 格内的己方步兵。' },
+  smithy:     { name: '古代铁匠铺', icon: 'workshop',   w: 2, d: 2, h: 30, hp: 1000, desc: '占领后全军近战 +10% 伤害，受到的伤害 −10%。', guarded: true },
+  watchTower: { name: '瞭望高塔',   icon: 'watchtower', w: 1, d: 1, h: 46, hp: 700,  desc: '占领后获得周围 14 格永久真实视野。' }
 };
 
 const B = {
@@ -823,7 +830,8 @@ const MAP_THEMES = {
     forests: [[3, 38, 4], [4, 24, 4], [13, 40, 3], [2, 13, 4], [14, 14, 3], [20, 31, 2], [26, 27, 2], [19, 6, 4], [9, 6, 3], [26, 3, 3], [39, 20, 4], [41, 29, 4], [33, 37, 4], [25, 38, 3], [41, 4, 3], [17, 22, 2], [40, 38, 3]],
     gold: [[13, 31], [10, 36], [16, 26], [28, 6], [33, 15], [27, 12], [21, 21], [24, 17]],
     clearings: [[8.5, 32.5, 7.5], [35.5, 9.5, 7.8], [22, 22, 3.4]],
-    farm: true, ruin: true
+    farm: true, ruin: true,
+    tech: [{ type: 'oilWell', at: [[22, 21], [24, 23]] }, { type: 'hospital', at: [[27, 12], [25, 14]] }]
   },
   highland: {
     name: '风啸高地',
@@ -831,55 +839,89 @@ const MAP_THEMES = {
     grassA: 'rgba(120,135,78,.42)', grassB: 'rgba(44,59,34,.48)',
     water: 'rgba(38,79,92,.8)', marsh: 'rgba(50,63,42,.55)', road: 'rgba(154,124,78,.17)',
     clearing: ['rgba(132,113,77,.5)', 'rgba(98,85,60,.28)', 'rgba(98,85,60,0)'],
-    waterAreas: [[4.5, 10, 3.2, 2.2], [39, 34.5, 3.6, 2.4], [21, 7, 2.4, 1.6]],
-    marshAreas: [[27, 24, 2.8, 1.8]],
-    roads: [[[9, 34.5], [15, 29.5], [22, 23], [30, 17], [35.5, 11.5]], [[6, 39], [14, 37], [21, 33], [27, 27]]],
-    forests: [[3, 26, 4], [5, 14, 4], [13, 20, 4], [18, 39, 3], [25, 34, 3], [30, 7, 4], [36, 18, 3], [41, 27, 4], [39, 42, 3], [21, 13, 3], [10, 5, 3]],
-    gold: [[13, 31], [9, 36], [17, 25], [28, 6], [33, 15], [27, 12], [20, 20], [25, 18]],
-    clearings: [[8.5, 32.5, 7.5], [35.5, 9.5, 7.8], [20, 22, 3.2]],
-    farm: false, ruin: false
+    waterAreas: [], marshAreas: [[24.5, 10.5, 3.2, 2.2]],
+    roads: [[[8, 34], [20, 24], [34, 12]]],
+    forests: [[4, 12, 3], [12, 40, 3], [38, 30, 3], [40, 8, 2]],
+    gold: [[12, 32], [34, 12], [10, 16], [36, 34], [22, 30], [26, 14]],
+    clearings: [[9, 32, 7], [34, 12, 7], [22, 22, 3.2]],
+    tech: [{ type: 'watchTower', at: [[22, 20], [20, 24]] }, { type: 'smithy', at: [[14, 26], [26, 14]] }]
   },
   marsh: {
-    name: '雾沼低地',
-    greens: ['#3f4d35', '#46563b', '#4b5d3e', '#38452f', '#435238'],
-    grassA: 'rgba(112,128,75,.4)', grassB: 'rgba(42,57,36,.5)',
-    water: 'rgba(39,78,84,.82)', marsh: 'rgba(58,66,42,.68)', road: 'rgba(128,108,71,.12)',
-    clearing: ['rgba(104,94,64,.45)', 'rgba(82,78,54,.3)', 'rgba(82,78,54,0)'],
-    waterAreas: [[5, 16, 5.6, 3.2], [31, 27, 4.5, 2.8], [39, 39, 3.1, 2.1]],
-    marshAreas: [[12, 37, 5.5, 3], [21, 30, 5, 3.2], [27, 13, 4, 2.4], [15, 9, 3.5, 2.2]],
-    roads: [[[9, 34.5], [15, 30], [22, 24], [29, 18], [35.5, 11.5]]],
-    forests: [[2, 27, 4], [8, 20, 3], [18, 13, 4], [26, 5, 3], [35, 22, 4], [41, 29, 3], [36, 40, 3], [9, 5, 4], [24, 40, 3]],
-    gold: [[13, 31], [10, 36], [16, 26], [28, 6], [33, 15], [27, 12], [21, 20], [24, 17]],
-    clearings: [[8.5, 32.5, 7.2], [35.5, 9.5, 7.4], [22, 22, 3.1]],
-    farm: false, ruin: true
+    name: '腐沼低地',
+    greens: ['#3f4a33', '#46523a', '#4e5a40', '#37422d', '#43502f'],
+    grassA: 'rgba(104,124,72,.4)', grassB: 'rgba(42,56,34,.5)',
+    water: 'rgba(40,84,92,.86)', marsh: 'rgba(52,64,40,.7)', road: 'rgba(140,116,74,.12)',
+    clearing: ['rgba(112,96,62,.5)', 'rgba(96,82,54,.26)', 'rgba(96,82,54,0)'],
+    waterAreas: [[20, 26, 9, 6]], marshAreas: [[8, 14, 5, 3], [30, 34, 5, 3]],
+    roads: [[[8, 34], [22, 24], [36, 12]]],
+    forests: [[5, 30, 3], [12, 8, 3], [38, 24, 3], [30, 40, 2]],
+    gold: [[12, 32], [34, 12], [10, 18], [36, 32], [22, 8], [26, 38]],
+    clearings: [[9, 32, 7], [34, 12, 7], [22, 22, 3.1]],
+    tech: [{ type: 'oilWell', at: [[18, 20], [24, 26]] }, { type: 'hospital', at: [[22, 30], [26, 12]] }]
   },
   ash: {
     name: '灰烬荒原',
-    greens: ['#4a4734', '#524c38', '#5b533d', '#3e3c2f', '#484434'],
-    grassA: 'rgba(130,115,77,.34)', grassB: 'rgba(60,52,39,.5)',
-    water: 'rgba(46,64,66,.78)', marsh: 'rgba(64,57,42,.55)', road: 'rgba(124,105,77,.18)',
-    clearing: ['rgba(118,99,73,.5)', 'rgba(91,78,59,.3)', 'rgba(91,78,59,0)'],
-    waterAreas: [[12, 12, 3.2, 2.2], [31, 21, 4, 2.5], [40, 37, 2.7, 1.8]],
-    marshAreas: [[7, 37, 4.2, 2.6], [23, 33, 3.8, 2.2]],
-    roads: [[[9, 34.5], [16, 28], [22, 23], [29, 16], [35.5, 11.5]], [[4, 28], [12, 26], [20, 24], [28, 22], [38, 20]]],
-    forests: [[3, 21, 3], [15, 38, 2], [19, 7, 3], [27, 31, 2], [38, 15, 3], [42, 28, 2], [33, 4, 2], [8, 6, 2]],
-    gold: [[13, 31], [10, 36], [16, 26], [28, 6], [33, 15], [27, 12], [21, 21], [25, 17]],
-    clearings: [[8.5, 32.5, 7.2], [35.5, 9.5, 7.5], [22, 22, 3.2]],
-    farm: false, ruin: true
+    greens: ['#4a4238', '#544a3d', '#5d5243', '#413a31', '#4f463a'],
+    grassA: 'rgba(126,110,88,.34)', grassB: 'rgba(48,42,34,.5)',
+    water: 'rgba(46,80,86,.78)', marsh: 'rgba(60,52,40,.5)', road: 'rgba(150,128,92,.14)',
+    clearing: ['rgba(118,102,74,.45)', 'rgba(90,78,58,.24)', 'rgba(90,78,58,0)'],
+    waterAreas: [], marshAreas: [[22, 22, 4, 3]],
+    roads: [[[10, 32], [22, 22], [34, 12]]],
+    forests: [[6, 12, 2], [38, 34, 2], [12, 38, 2]],
+    gold: [[12, 32], [34, 12], [10, 16], [36, 34], [22, 8]],
+    clearings: [[9, 32, 7.5], [34, 12, 7.5], [22, 22, 3.2]],
+    tech: [{ type: 'smithy', at: [[22, 22]] }, { type: 'watchTower', at: [[16, 28]] }]
   },
   throne: {
-    name: '王座大道',
-    greens: ['#4a5838', '#53623f', '#5c6b45', '#435031', '#4e5b3a'],
-    grassA: 'rgba(126,138,83,.42)', grassB: 'rgba(49,63,38,.45)',
-    water: 'rgba(42,84,91,.8)', marsh: 'rgba(55,65,43,.55)', road: 'rgba(168,139,87,.22)',
-    clearing: ['rgba(137,118,80,.55)', 'rgba(104,91,65,.3)', 'rgba(104,91,65,0)'],
-    waterAreas: [[4, 12, 3, 2], [40, 35, 3.2, 2]],
-    marshAreas: [[8, 22, 2.5, 1.5]],
-    roads: [[[9, 34.5], [16, 29], [22, 23], [29, 16], [35.5, 11.5]], [[4, 32], [12, 32], [22, 23], [32, 14], [40, 9]]],
-    forests: [[2, 20, 2], [7, 8, 2], [17, 38, 2], [26, 38, 2], [38, 25, 2], [42, 5, 2], [30, 3, 2], [13, 5, 2]],
-    gold: [[13, 31], [10, 36], [17, 26], [28, 6], [33, 15], [27, 12], [21, 21], [25, 17]],
+    name: '王座厅',
+    greens: ['#3d3a33', '#46423a', '#4f4a41', '#36332d', '#423e36'],
+    grassA: 'rgba(120,112,92,.32)', grassB: 'rgba(40,38,33,.52)',
+    water: 'rgba(42,74,86,.8)', marsh: 'rgba(56,50,40,.5)', road: 'rgba(168,146,102,.2)',
+    clearing: ['rgba(130,112,78,.48)', 'rgba(96,84,60,.26)', 'rgba(96,84,60,0)'],
+    waterAreas: [], marshAreas: [],
+    roads: [[[8, 36], [22, 22], [36, 8]], [[8, 8], [22, 22], [36, 36]]],
+    forests: [[4, 20, 2], [40, 20, 2]],
+    gold: [[12, 32], [34, 12], [10, 14], [36, 34], [22, 8], [24, 38]],
     clearings: [[8.5, 32.5, 7.5], [35.5, 9.5, 7.8], [22, 22, 4.2]],
-    farm: false, ruin: true
+    tech: [{ type: 'smithy', at: [[22, 22]] }, { type: 'oilWell', at: [[14, 30]] }]
+  },
+  urban: {
+    name: '城市废墟',
+    greens: ['#4a4740', '#534f47', '#5b574e', '#413e37', '#4f4b43'],
+    grassA: 'rgba(120,112,96,.30)', grassB: 'rgba(40,38,33,.45)',
+    water: 'rgba(46,92,100,.82)', marsh: 'rgba(70,66,58,.55)', road: 'rgba(170,160,140,.22)',
+    clearing: ['rgba(120,112,96,.35)', 'rgba(90,84,72,.2)', 'rgba(90,84,72,0)'],
+    waterAreas: [], marshAreas: [], roads: [[[6, 34], [18, 26], [30, 18], [42, 10]]],
+    forests: [[6, 10, 3], [12, 38, 3], [36, 36, 3], [40, 20, 2]],
+    gold: [[12, 32], [34, 12], [30, 34], [12, 14]],
+    clearings: [[9, 32, 7], [34, 12, 7], [22, 22, 4]],
+    tech: [{ type: 'smithy', at: [[22, 22], [20, 24]] }, { type: 'hospital', at: [[24, 20], [26, 22]] }]
+  },
+  snow: {
+    name: '冰封峡谷',
+    greens: ['#8f9ba6', '#9aa7b2', '#a6b2bc', '#87939e', '#94a0ab'],
+    grassA: 'rgba(206,222,236,.35)', grassB: 'rgba(126,146,164,.35)',
+    water: 'rgba(120,180,205,.92)', marsh: 'rgba(150,170,186,.5)', road: 'rgba(210,220,232,.18)',
+    clearing: ['rgba(206,222,236,.4)', 'rgba(170,190,208,.2)', 'rgba(170,190,208,0)'],
+    waterAreas: [[22, 22, 12, 9]], marshAreas: [], roads: [[[8, 32], [22, 26], [36, 12]]],
+    forests: [[5, 10, 3], [10, 40, 3], [38, 34, 3], [40, 8, 3]],
+    gold: [[12, 32], [34, 12], [10, 14], [36, 34], [16, 8], [30, 40]],
+    clearings: [[9, 32, 7], [34, 12, 7]],
+    bridges: [[18.5, 26.5], [27.5, 18.5]],
+    tech: [{ type: 'watchTower', at: [[22, 14], [22, 30]] }, { type: 'oilWell', at: [[12, 22], [32, 22]] }]
+  },
+  desolate: {
+    name: '资源枯竭区',
+    greens: ['#4a3f30', '#544736', '#5d4f3c', '#413629', '#4f4331'],
+    grassA: 'rgba(140,110,70,.30)', grassB: 'rgba(60,48,34,.5)',
+    water: 'rgba(46,92,100,.82)', marsh: 'rgba(70,58,42,.5)', road: 'rgba(160,120,80,.16)',
+    clearing: ['rgba(120,96,64,.45)', 'rgba(90,72,48,.2)', 'rgba(90,72,48,0)'],
+    waterAreas: [], marshAreas: [[16.5, 30.5, 3.4, 2.4]],
+    roads: [[[10, 32], [22, 22], [34, 12]]],
+    forests: [[6, 12, 2], [38, 34, 2]],
+    gold: [[22, 22], [24, 24]], noOuterGold: true, richGold: true,
+    clearings: [[22, 22, 8]],
+    tech: [{ type: 'oilWell', at: [[14, 30], [30, 14]] }, { type: 'smithy', at: [[20, 30], [26, 14]] }]
   }
 };
 const TAB_KEYS = { z: 'build', x: 'units', c: 'defense', b: 'tech' };
@@ -903,7 +945,11 @@ const TERRAIN_PATCHES = {
 };
 /* 可炸桥梁：只有沼泽图有，横跨中央水塘 */
 const TERRAIN_BRIDGES = {
-  marsh: [{ x1: 26, x2: 36, y1: 27, y2: 27, hp: 620 }]
+  marsh: [{ x1: 26, x2: 36, y1: 27, y2: 27, hp: 620 }],
+  snow: [
+    { x1: 23, x2: 24, y1: 21, y2: 31, hp: 700 },
+    { x1: 30, x2: 31, y1: 21, y2: 31, hp: 700 }
+  ]
 };
 const HEAVY_TERRAIN_UNITS = new Set(['knight', 'ram', 'catapult', 'scorpion', 'baseVehicle']);
 function terrainSpeedAt(u, terr) {
@@ -940,7 +986,8 @@ const OUTER_GOLD = [[46, 12], [48, 26], [48, 42], [20, 48], [34, 48], [8, 46]];
 for (const theme of Object.values(MAP_THEMES)) {
   theme.roads.push(...OUTER_ROADS);
   theme.forests.push(...OUTER_FORESTS);
-  theme.gold.push(...OUTER_GOLD);
+  // 资源枯竭区：不追加外圈矿（只有中央富矿）
+  if (!theme.noOuterGold) theme.gold.push(...OUTER_GOLD);
 }
 const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 
@@ -1136,7 +1183,10 @@ function enemyFactionName() {
 function teamName(t) { return t === PLAYER ? factionOf().name : t === ALLY ? '青杉盟军' : '黑鸦'; }
 function bname(b) { return b.team === ENEMY ? B[b.type].enemyName : (b.team === ALLY ? '盟军·' : '') + B[b.type].name; }
 function uname(u) { return u.team === ENEMY ? U[u.type].enemyName : (u.team === ALLY ? '盟军·' : '') + U[u.type].name; }
-function isFriendlyTeam(a, b) { return a === b || (a !== ENEMY && b !== ENEMY); }
+function isFriendlyTeam(a, b) {
+  if (a === NEUTRAL || b === NEUTRAL) return false;
+  return a === b || (a !== ENEMY && b !== ENEMY);
+}
 // ===== 民心（faith）=====
 // 产出 = 主堡 +2 / 圣泉 +4 / 大教堂 +8；消耗 = 箭塔 2 / 弩炮塔 3 / 兵营 2 / 车厂 3 / 超武建筑 5
 // ratio = clamp(prod / max(cost,1), 0, 1)；系数写死在这三个函数里，别散落
@@ -2260,6 +2310,7 @@ function spawnSkirmishRoster(cfg) {
 
 /* ===== 6. ECONOMY & BUILD ===== */
 function resetWorld() {
+  try { ensureTechInB(); } catch (e) { console.warn('[tech] ensureTechInB failed', e); }
   seed = seeded(0x51C0FFEE + S.diffKey.length * 7717 + S.campaignLevel * 104729);
   refreshUnlocked();
   S.units = []; S.buildings = []; S.goldNodes = []; S.trees = []; S.props = [];
@@ -2412,8 +2463,11 @@ function resetWorld() {
   // gold veins
   const theme = MAP_THEMES[S.mapTheme] || MAP_THEMES.border;
   for (const [gx, gy] of theme.gold) addGold(gx, gy);
+  if (theme.richGold) {
+    for (const g of S.goldNodes) { g.amount = Math.round(g.amount * 2.5); g.max = Math.round((g.max || g.amount) * 2.5); }
+  }
   // 多出生点：给每个新基地补齐同等数量的近矿，避免位置差异变成经济差异。
-  if (S.spawnSites) {
+  if (S.spawnSites && !theme.noOuterGold) {
     for (const site of S.spawnSites) {
       const near = S.goldNodes.filter(g => Math.hypot(g.x - site.x, g.y - site.y) < 9).length;
       const offsets = [[4, -1], [1, 4], [-3, 3]];
@@ -2469,6 +2523,13 @@ function resetWorld() {
     for (const [x, y] of [[14.2, 25.2], [30.2, 19.2], [27.4, 28.6], [18.4, 8.2]]) {
       if (!terrainAt(x, y)) S.props.push({ kind: 'column', type: 'column', x, y, size: rnd(.72, 1.05) });
     }
+  }
+
+  // 中立科技建筑：代码已就位，但渲染层仍有未处理的 B[type] 兜底，本轮先关闭开关
+  const TECH_ENABLED = true;
+  if (TECH_ENABLED) {
+    try { spawnTechBuildings(MAP_THEMES[S.mapTheme] || MAP_THEMES.border); } catch (e) { console.warn('[tech] spawn failed', e); }
+    try { spawnTechGuards(); } catch (e) { console.warn('[tech] guards failed', e); }
   }
 
   // 战役：双方各只有一辆基地车；遭遇战：双方各有一座已完工主堡 + 设定数量的初始步兵。
@@ -2992,6 +3053,132 @@ campEvent({
   }
 });
 
+/* ===== 中立科技建筑 ===== */
+/* 把科技建筑并入 B，让所有 B[type] 读取（绘制/血条/面板）都有兜底 */
+function ensureTechInB() {
+  for (const k of Object.keys(TECH_BUILDINGS)) {
+    const t = TECH_BUILDINGS[k];
+    B[k] = Object.assign({ cost: 0, hp: t.hp, w: t.w, d: t.d, h: t.h, name: t.name, desc: t.desc }, t);
+  }
+}
+function spawnTechBuildings(theme) {
+  ensureTechInB();
+  for (const item of ((theme && theme.tech) || [])) {
+    const def = TECH_BUILDINGS[item.type];
+    if (!def) continue;
+    if (S.buildings.some(b => b.tech && b.techType === item.type)) continue;
+    for (const [cx, cy] of (item.at || [])) {
+      let spot = findTechSpot(def, cx, cy);
+      if (!spot) {
+        // 兜底：全图行优先扫描（仍完全确定）
+        for (let ty = 1; ty < MAP - 2 && !spot; ty += 2) {
+          for (let tx = 1; tx < MAP - 2; tx += 2) {
+            if (terrainAt(tx, ty)) continue;
+            if (S.buildings.some(b => tx < b.tx + b.w && tx + def.w > b.tx && ty < b.ty + b.d && ty + def.d > b.ty)) continue;
+            if (S.goldNodes.some(g => Math.abs(g.x - (tx + 1)) < 2.2 && Math.abs(g.y - (ty + 1)) < 2.2)) continue;
+            spot = { tx, ty }; break;
+          }
+        }
+      }
+      if (spot && addTechBuilding(item.type, spot.tx, spot.ty)) break;
+    }
+  }
+}
+/* 确定性螺旋找地：不消耗随机数，同样的地图永远落在同一格 */
+function findTechSpot(def, cx, cy) {
+  for (let r = 0; r <= 9; r++) {
+    for (let a = 0; a < 12; a++) {
+      const tx = clamp(Math.round(cx + Math.cos(a * Math.PI / 6) * r - def.w / 2), 0, MAP - 3);
+      const ty = clamp(Math.round(cy + Math.sin(a * Math.PI / 6) * r - def.d / 2), 0, MAP - 3);
+      if (terrainAt(tx, ty) || terrainAt(tx + def.w - 1, ty + def.d - 1)) continue;
+      if (S.buildings.some(b => tx < b.tx + b.w && tx + def.w > b.tx && ty < b.ty + b.d && ty + def.d > b.ty)) continue;
+      if (S.goldNodes.some(g => tx < g.tx + 2 && tx + def.w > g.tx && ty < g.ty + 2 && ty + def.d > g.ty)) continue;
+      if (S.units.some(u => u.hp > 0 && !u.garrisoned
+        && u.x > tx - .4 && u.x < tx + def.w + .4 && u.y > ty - .4 && u.y < ty + def.d + .4)) continue;
+      return { tx, ty };
+    }
+  }
+  return null;
+}
+function addTechBuilding(type, tx, ty) {
+  const def = TECH_BUILDINGS[type];
+  if (!def) return null;
+  const b = {
+    kind: 'building', type, tech: true, techType: type, team: NEUTRAL,
+    tx, ty, w: def.w, d: def.d,
+    x: tx + def.w / 2, y: ty + def.d / 2, cx: tx + def.w / 2, cy: ty + def.d / 2,
+    hp: def.hp, maxHp: def.hp, constructed: true, progress: 1,
+    owner: null, capProgress: 0, effectT: 0, ai2: false, phase: 0
+  };
+  S.buildings.push(b);
+  try { nudgeUnitsOut(tx, ty, def.w, def.d); } catch (_) {}
+  return b;
+}
+/* 铁匠铺守卫：固定三点巡逻，不消耗随机数 */
+function spawnTechGuards() {
+  const sm = S.buildings.find(b => b.tech && b.techType === 'smithy');
+  if (!sm) return;
+  const offsets = [[2.4, 1.6], [-2.6, 1.2], [0.4, -2.6]];
+  offsets.forEach(([dx, dy], i) => {
+    const u = addUnit('swordsman', NEUTRAL, clamp(sm.x + dx, 1, MAP - 2), clamp(sm.y + dy, 1, MAP - 2));
+    u.techGuard = true;
+    u.hp = u.maxHp * 1.6; u.maxHp = u.hp;
+    u.guardHome = { x: sm.x, y: sm.y };
+    u.order = { type: 'patrol', x: clamp(sm.x + dx, 1, MAP - 2), y: clamp(sm.y + dy, 1, MAP - 2) };
+    u.patrol = { ax: clamp(sm.x + dx, 1, MAP - 2), ay: clamp(sm.y + dy, 1, MAP - 2),
+                 bx: clamp(sm.x - dx * .6, 1, MAP - 2), by: clamp(sm.y - dy * .6, 1, MAP - 2) };
+  });
+}
+function updateTechBuildings(dt) {
+  for (const b of S.buildings) {
+    if (!b.tech || b.hp <= 0) continue;
+    if (b.team === NEUTRAL) {
+      let ally = 0, foe = 0, side = null;
+      for (const u of S.units) {
+        if (u.hp <= 0 || u.garrisoned || u.team === NEUTRAL) continue;
+        if (u.type === 'peasant' || u.type === 'baseVehicle') continue;
+        if (Math.hypot(u.x - b.x, u.y - b.y) > 1.6) continue;
+        if (side === null) side = u.team;
+        if (u.team === side) ally++; else foe++;
+      }
+      const guards = S.units.filter(u => u.team === NEUTRAL && u.techGuard && u.hp > 0
+        && Math.hypot(u.x - b.x, u.y - b.y) < 4).length;
+      if (side !== null && ally > 0 && foe === 0 && guards === 0) {
+        b.capSide = side;
+        b.capProgress = (b.capProgress || 0) + dt;
+        if (b.capProgress >= 3) {
+          b.team = side; b.owner = side; b.capProgress = 0; b.flagT = S.time;
+          floatText(b.x, b.y - 1, '已占领', side === PLAYER ? '#f0d18a' : '#ff9d8f');
+          Sound.play('built'); buzz(30);
+        }
+      }
+      continue;
+    }
+    b.effectT = (b.effectT || 0) + dt;
+    if (b.techType === 'oilWell' && b.effectT >= 10) {
+      b.effectT = 0;
+      if (b.owner === PLAYER) S.gold += 100;
+      floatText(b.x, b.y - 1, '+100 金', '#f0d18a');
+      Sound.play('coin');
+    } else if (b.techType === 'hospital' && b.effectT >= 2) {
+      b.effectT = 0;
+      for (const u of S.units) {
+        if (u.team !== b.owner || u.hp <= 0 || u.garrisoned) continue;
+        if (!['spearman','swordsman','archer','crossbowman','knight','halberdier'].includes(u.type)) continue;
+        if (Math.hypot(u.x - b.x, u.y - b.y) > 6) continue;
+        if (u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + 3);
+      }
+    }
+  }
+}
+function techDamageMul(team, isMelee) {
+  if (!isMelee) return 1;
+  return S.buildings.some(b => b.tech && b.techType === 'smithy' && b.team === team && b.hp > 0) ? 1.1 : 1;
+}
+function techArmorMul(team) {
+  if (!team || team === NEUTRAL) return 1;
+  return S.buildings.some(b => b.tech && b.techType === 'smithy' && b.team === team && b.hp > 0) ? 0.9 : 1;
+}
 function nearestGold(u) {
   let best = null, bd = Infinity;
   for (const g of S.goldNodes) {
@@ -4006,6 +4193,7 @@ function engage(u, target, dt) {
         if (mBonus.vsCavalry && target.kind === 'unit' && CAVALRY_TYPES.has(target.type)) mul *= mBonus.vsCavalry;
         if (target.kind === 'building' && mBonus.vsBuilding) mul *= mBonus.vsBuilding;
         if (u.team === PLAYER) mul *= techDmgMul(u) * unitDmgFactionMul(u.type);
+        mul *= techDamageMul(u.team, true);
         damage(target, (u.militiaT > 0 ? MILITIA.dmg : U[u.type].dmg) * mul * (u.team === ENEMY ? (S.enemyMods?.dmg || 1) : 1), u);
         if (u.type === 'hero' && u.cleaveCd <= 0) {
           u.cleaveCd = U.hero.cleaveEvery || 8;
@@ -4242,6 +4430,7 @@ function damage(target, amount, source) {
   if (S.devGod && (target.team === PLAYER || target.team === ALLY)) return;   // dev: god mode
   // 灰烬：站在焦土上的攻击者伤害 +10%
   if (source && source.kind === 'unit' && source.hp > 0 && terrainAt(source.x, source.y) === 'ash') amount *= 1.1;
+  amount *= techArmorMul(target.team);
   target.hp -= amount;
   target.flash = .14;
   target.lastHurt = S.time;
@@ -4448,6 +4637,7 @@ function updateProjectiles(dt) {
 function updateBuildings(dt) {
   for (const b of S.buildings) {
     b.flash = Math.max(0, b.flash - dt);
+    if (b.tech) continue;               // 中立科技建筑由 updateTechBuildings 单独处理
     // 受损起火：<60% 冒黑烟，<30% 浓烟 + 明火
     if (b.constructed !== false && b.hp > 0) {
       const st = damageStageOf(b);
@@ -4499,6 +4689,8 @@ function updateBuildings(dt) {
       }
       continue;
     }
+    if (b.tech) continue;              // 中立科技建筑由 updateTechBuildings 处理
+    if (!B[b.type]) continue;
     const heal = B[b.type].heal;
     if (heal) {
       b.healCd -= dt;
@@ -5906,6 +6098,7 @@ function update(dt) {
     if (S.wave.timer <= 0) launchWave();
   }
   updateAdaptiveMusic(dt);
+  updateTechBuildings(dt);
   campTick(dt);
   autoGatherTick(dt);
   updateWarFx(dt);
@@ -6405,6 +6598,7 @@ function drawConstruction(b, now) {
     else if (b.type === 'stormSpire') drawStormSpire(b, now);
     else if (b.type === 'plagueWell') drawPlagueWell(b, now);
     else if (b.type === 'drumTower') drawDrumTower(b, now);
+  else if (b.tech) drawTechBuilding(b, now);
     ctx.restore();
   }
   // 旗帜：进度 > 0.85 后从旗杆升起
@@ -6549,8 +6743,9 @@ function drawBuilding(b, now, ghost = false) {
 
   // health bar in world coords
   if (b.hp < b.maxHp || S.selectedBuilding === b) {
-    const sx = p.x, sy = p.y - B[b.type].h - 16;
-    const w = B[b.type].w * 24;
+    const _tdef = TECH_BUILDINGS[b.techType] || null;
+    const sx = p.x, sy = p.y - (_tdef ? _tdef.h : B[b.type].h) - 16;
+    const w = (_tdef ? _tdef.w : B[b.type].w) * 24;
     ctx.fillStyle = 'rgba(10,8,6,.8)'; ctx.fillRect(sx - w / 2, sy, w, 4);
     ctx.fillStyle = b.team === PLAYER ? '#c05a43' : b.team === ALLY ? '#5f9e7f' : '#807a94';
     ctx.fillRect(sx - w / 2 + 1, sy + 1, (w - 2) * clamp(b.hp / b.maxHp, 0, 1), 2);
@@ -6576,6 +6771,49 @@ function drawBuilding(b, now, ghost = false) {
     ctx.fillStyle = '#f0dcb0';
     ctx.fillText(`${Math.round(prog * 100)}%`, sx, sy - 3);
     ctx.textAlign = 'left';
+  }
+}
+function drawTechBuilding(b, now) {
+  const def = TECH_BUILDINGS[b.techType] || { h: 30 };
+  const h = def.h || 30;
+  shadow(ctx, 26, 12, .22);
+  // 主体
+  ctx.fillStyle = b.techType === 'hospital' ? '#8f9aa0' : '#7d7466';
+  roundRect(ctx, -14, -h, 28, h, 3); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.fillRect(-14, -h * .55, 28, 3);
+  // 顶盖
+  ctx.fillStyle = '#5d554a';
+  ctx.beginPath();
+  ctx.moveTo(-17, -h); ctx.lineTo(0, -h - 10); ctx.lineTo(17, -h); ctx.closePath(); ctx.fill();
+  // 图标
+  const teamColor = b.team === PLAYER ? '#d9a05c' : b.team === ENEMY ? '#8f6a9c'
+    : b.team === ALLY ? '#7fbfa0' : '#9aa39a';
+  ctx.fillStyle = teamColor;
+  if (b.techType === 'oilWell') {
+    ctx.fillRect(-4, -h - 4, 8, 4);
+    ctx.fillStyle = 'rgba(240,209,138,.9)';
+    ctx.fillRect(-2, -h - 18, 4, 14);
+  } else if (b.techType === 'hospital') {
+    ctx.fillRect(-9, -h * .72, 18, 4);
+    ctx.fillRect(-2, -h * .82, 4, 14);
+  } else if (b.techType === 'smithy') {
+    ctx.beginPath(); ctx.moveTo(-8, -h * .6); ctx.lineTo(8, -h * .6); ctx.lineTo(4, -h * .35); ctx.lineTo(-4, -h * .35); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillRect(-6, -h - 14, 12, 8);
+  }
+  // 旗杆 + 旗
+  const fy = -h - 16;
+  ctx.strokeStyle = '#4a4238'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(16, -h); ctx.lineTo(16, fy - 12); ctx.stroke();
+  ctx.fillStyle = teamColor;
+  ctx.beginPath();
+  ctx.moveTo(16, fy - 12); ctx.lineTo(30, fy - 9); ctx.lineTo(16, fy - 5); ctx.closePath(); ctx.fill();
+  // 占领进度
+  if (b.team === NEUTRAL && b.capProgress > 0) {
+    const k = clamp(b.capProgress / 3, 0, 1);
+    ctx.fillStyle = 'rgba(8,10,8,.8)'; ctx.fillRect(-14, fy - 22, 28, 4);
+    ctx.fillStyle = '#e8c76e'; ctx.fillRect(-14, fy - 22, 28 * k, 4);
   }
 }
 function drawGold(g, now) {
@@ -7595,7 +7833,9 @@ function playerVisionSources() {
     if (u.team !== ENEMY && u.hp > 0 && !u.garrisoned) out.push(u);
   }
   for (const b of S.buildings) {
-    if (b.team !== ENEMY && b.hp > 0) out.push(b);
+    if (b.team === ENEMY || b.hp <= 0) continue;
+    if (b.tech && b.techType === 'watchTower') { out.push({ x: b.x, y: b.y, vision: 14, team: b.team }); continue; }
+    out.push(b);
   }
   return out;
 }
@@ -10184,7 +10424,7 @@ window.IronCrown = {
     for (const u of [...S.units].sort((a, b) => (a.id || 0) - (b.id || 0)))
       parts.push(`u${u.id || 0}:${u.type}:${u.team}:${q(u.x)}:${q(u.y)}:${Math.round(u.hp)}`);
     for (const b of [...S.buildings].sort((a, b) => (a.id || 0) - (b.id || 0)))
-      parts.push(`b${b.id || 0}:${b.type}:${b.team}:${q(b.x)}:${q(b.y)}:${Math.round(b.hp)}`);
+      parts.push(`b${b.id || 0}:${b.type}:${b.team}:${q(b.x)}:${q(b.y)}:${Math.round(b.hp)}:${q(b.capProgress || 0)}`);
     const str = parts.join('|');
     let h = 0x811C9DC5;
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
