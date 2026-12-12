@@ -1605,3 +1605,30 @@ body.touch-ui .tut-task { top: 44px; }
   .net-btns .btn { min-height: 46px; font-size: 13px; }
   .net-hint { font-size: 11px; }
 }
+
+
+/* ===== v3.5.0 12 章列表 ===== */
+.chapter-select { margin: 4px 0 10px; }
+.act-tabs { display: flex; gap: 5px; margin-bottom: 8px; }
+.act-tabs button {
+  flex: 1; padding: 7px 4px; cursor: pointer; font-size: 11px; letter-spacing: .04em;
+  color: #a08861; background: rgba(0,0,0,.28);
+  border: 1px solid rgba(213,179,110,.2); border-radius: 2px;
+}
+.act-tabs button.active { color: #ffe6b2; border-color: rgba(240,209,138,.7); background: rgba(70,52,20,.42); }
+.chapter-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.chapter-card {
+  display: flex; gap: 8px; align-items: center; padding: 7px 8px; cursor: pointer;
+  background: rgba(0,0,0,.3); border: 1px solid rgba(213,179,110,.18); border-radius: 3px;
+  text-align: left;
+}
+.chapter-card.cleared { border-color: rgba(240,209,138,.65); background: rgba(60,46,18,.4); }
+.chapter-card.current { border-color: rgba(120,200,255,.7); box-shadow: 0 0 10px rgba(80,160,255,.2); }
+.chapter-card.locked { opacity: .42; cursor: not-allowed; }
+.cc-thumb { width: 26px; height: 26px; border-radius: 2px; flex: none; }
+.cc-name { font-size: 11px; color: #e8d6a8; }
+.cc-state { font-size: 9px; color: #8d7a52; }
+.chapter-card.cleared .cc-state { color: #f0d18a; }
+.chapter-card.current .cc-state { color: #9ad0ff; }
+.dev-skip { margin-top: 6px; width: 100%; padding: 5px; font-size: 10px;
+  color: #ffb3a0; background: rgba(90,20,14,.35); border: 1px solid rgba(220,80,60,.5); border-radius: 2px; }

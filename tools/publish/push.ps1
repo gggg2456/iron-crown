@@ -38,6 +38,29 @@ if (-not $token) { throw "Empty token in $sec" }
 
 $meta = [IO.File]::ReadAllText($MetaPath, [Text.UTF8Encoding]::new($false)) | ConvertFrom-Json
 
+# --- DNS poisoning workaround: pin GitHub hosts to reachable IPs via curl --resolve ---
+# Hardcoded fallbacks; refreshed at runtime from 8.8.8.8 when reachable.
+$IpTable = [ordered]@{
+  'api.github.com'     = '20.205.243.168'
+  'uploads.github.com' = '20.205.243.161'
+  'github.com'         = '20.205.243.166'
+}
+function Get-RealIp([string]$HostName) {
+  try {
+    $out = & nslookup $HostName 8.8.8.8 2>$null
+    $m = $out | Select-String -Pattern 'Address:\s+(\d+\.\d+\.\d+\.\d+)\s*$' | Select-Object -Last 1
+    if ($m) { return $m.Matches[0].Groups[1].Value }
+  } catch { }
+  return $null
+}
+foreach ($k in @($IpTable.Keys)) {
+  $ip = Get-RealIp $k
+  if ($ip) { $IpTable[$k] = $ip }
+}
+$pairs = @(); foreach ($k in @($IpTable.Keys)) { $pairs += "$k=$($IpTable[$k])" }
+Write-Host ("==> dns override: " + ($pairs -join ', '))
+
+
 # Tag and asset name follow package.json, so a version bump is enough to cut a release.
 $pkgPath = Join-Path $Staging 'package.json'
 $version = if (Test-Path -LiteralPath $pkgPath) { (Get-Content -LiteralPath $pkgPath -Raw -Encoding UTF8 | ConvertFrom-Json).version } else { '1.0.0' }
@@ -48,28 +71,57 @@ Write-Host "==> version $version (tag $Tag)"
 $H  = @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
 $UA = @{ 'User-Agent' = 'iron-crown-publisher' }
 
+function Invoke-Curl {
+  param([string]$Method, [string]$Url, [string]$BodyFile, [string]$OutFile, [string[]]$ExtraHeaders)
+  $hostName = ([uri]$Url).Host
+  $ip = $IpTable[$hostName]
+  $curl = (Get-Command curl.exe -ErrorAction SilentlyContinue)
+  if (-not $curl) { throw 'curl.exe not found (required for the DNS workaround)' }
+  $a = @('-s','-S','-L','--max-time','3600','-X',$Method,'-o',$OutFile,'-w','%{http_code}')
+  if ($ip) { $a += @('--resolve', "${hostName}:443:$ip") }
+  foreach ($k in $H.Keys) { $a += @('-H', "${k}: $($H[$k])") }
+  $a += @('-H', 'User-Agent: iron-crown-publisher')
+  if ($ExtraHeaders) { foreach ($h in $ExtraHeaders) { $a += @('-H', $h) } }
+  if ($BodyFile) { $a += @('--data-binary', "@$BodyFile") }
+  $a += @($Url)
+  $code = & $curl.Source @a 2>&1
+  return [int]($code | Select-Object -Last 1)
+}
+
 function Api {
   param([string]$Method, [string]$Path, $Body, [switch]$AllowStatus)
   $uri = if ($Path -match '^https?://') { $Path } else { "https://api.github.com$Path" }
-  $req = @{ Method = $Method; Uri = $uri; Headers = ($H + $UA); ErrorAction = 'Stop'; TimeoutSec = 120 }
+  $tmpBody = Join-Path $env:TEMP ("ic-body-" + [guid]::NewGuid().ToString('N') + ".json")
+  $tmpOut  = Join-Path $env:TEMP ("ic-out-"  + [guid]::NewGuid().ToString('N') + ".json")
+  $hasBody = $false
   if ($null -ne $Body) {
     $json = ($Body | ConvertTo-Json -Depth 20 -Compress)
-    $req.Body = [Text.Encoding]::UTF8.GetBytes($json)
-    $req.ContentType = 'application/json; charset=utf-8'
+    [IO.File]::WriteAllText($tmpBody, $json, [Text.UTF8Encoding]::new($false))
+    $hasBody = $true
   }
   $lastErr = $null
-  for ($i = 1; $i -le 3; $i++) {
-    try { return Invoke-RestMethod @req }
-    catch {
-      $code = $_.Exception.Response.StatusCode.value__
-      $detail = $_.ErrorDetails.Message
-      if ($AllowStatus -and $code) { return [pscustomobject]@{ __status = $code; __error = $detail } }
-      if ($AllowStatus -and -not $code) { return [pscustomobject]@{ __status = 0; __error = $_.Exception.Message } }
-      $lastErr = "API $Method $Path failed ($code): $detail $($_.Exception.Message)"
+  try {
+    for ($i = 1; $i -le 3; $i++) {
+      try {
+        $hdr = @()
+        if ($hasBody) { $hdr += 'Content-Type: application/json; charset=utf-8' }
+        $code = Invoke-Curl -Method $Method -Url $uri -BodyFile $(if ($hasBody) { $tmpBody } else { $null }) -OutFile $tmpOut -ExtraHeaders $hdr
+        $text = if (Test-Path -LiteralPath $tmpOut) { [IO.File]::ReadAllText($tmpOut) } else { '' }
+        if ($code -ge 200 -and $code -lt 300) {
+          if ([string]::IsNullOrWhiteSpace($text)) { return $null }
+          return ($text | ConvertFrom-Json)
+        }
+        if ($AllowStatus) { return [pscustomobject]@{ __status = $code; __error = $text } }
+        $lastErr = "API $Method $Path failed ($code): $($text.Substring(0, [Math]::Min(300, $text.Length)))"
+      } catch {
+        $lastErr = "API $Method $Path error: $($_.Exception.Message)"
+      }
       Start-Sleep -Seconds (2 * $i)
     }
+    throw $lastErr
+  } finally {
+    Remove-Item -LiteralPath $tmpBody, $tmpOut -ErrorAction SilentlyContinue
   }
-  throw $lastErr
 }
 
 # 1) identity
@@ -155,7 +207,12 @@ if (-not $SkipRelease) {
     $upd  = Api PATCH "/repos/$login/$RepoName/releases/$($rel.id)" @{ body = $body } -AllowStatus
     Write-Host ("==> uploading {0} ({1:N1} MB)" -f $zip.Name, ($zip.Length / 1MB))
     $uploadUrl = "https://uploads.github.com/repos/$login/$RepoName/releases/$($rel.id)/assets?name=$([uri]::EscapeDataString($zip.Name))"
-    $resp = Invoke-RestMethod -Method Post -Uri $uploadUrl -Headers ($H + $UA + @{ 'Content-Type' = 'application/zip' }) -InFile $zip.FullName -TimeoutSec 3600
+    $tmpUp = Join-Path $env:TEMP ("ic-up-" + [guid]::NewGuid().ToString('N') + ".json")
+    $code = Invoke-Curl -Method Post -Url $uploadUrl -BodyFile $zip.FullName -OutFile $tmpUp -ExtraHeaders @('Content-Type: application/zip')
+    $text = if (Test-Path -LiteralPath $tmpUp) { [IO.File]::ReadAllText($tmpUp) } else { '' }
+    Remove-Item -LiteralPath $tmpUp -ErrorAction SilentlyContinue
+    if ($code -lt 200 -or $code -ge 300) { throw "asset upload failed ($code): $text" }
+    $resp = $text | ConvertFrom-Json
     Write-Host "==> asset uploaded: $($resp.browser_download_url)"
   }
 }

@@ -492,6 +492,21 @@ const U = {
     aoe: 2.2, groundOnly: true,
     role: '轰炸', desc: '投弹造成范围伤害。'
   },
+  seaMonster: {
+    name: '深渊巨型海怪', hp: 15000, speed: .55, dmg: 60, range: 3, cd: 1.6, aggro: 12,
+    pop: 0, cost: 0, time: 1, h: 60, producer: null, naval: true, boss: true,
+    noArmor: true, role: '海怪', desc: '缠绕船只吸取生命，触手横扫水面单位；无法攻击飞行单位。'
+  },
+  seaSpawn: {
+    name: '幼体海怪', hp: 2000, speed: 1.1, dmg: 25, range: 1.2, cd: 1.4, aggro: 9,
+    pop: 0, cost: 0, time: 1, h: 34, producer: null, naval: true, bossMinion: true,
+    role: '海怪幼体', desc: '由深海巨兽召唤。'
+  },
+  dragonKing: {
+    name: '黑鸦之王', hp: 12000, speed: 1.15, dmg: 70, range: 2.6, cd: 1.5, aggro: 10,
+    pop: 0, cost: 0, time: 1, h: 52, producer: null, boss: true,
+    role: '终局 Boss', desc: '血量降至 30% 时骑乘巨龙升空，进入飞行阶段。'
+  },
   baseVehicle: {
     name: '基地车', enemyName: '黑鸦基地车', hp: 420, speed: 1.35, dmg: 0, range: .9,
     cd: 1.5, aggro: 0, pop: 0, cost: 300, time: 12, h: 44, producer: 'workshop', icon: 'workshop',
@@ -1488,12 +1503,44 @@ function scalePlayerHp(mul, filter) {
     u.hp = Math.min(u.maxHp, u.hp + (u.maxHp - before));
   }
 }
+/* ===== 12 章列表 UI ===== */
+function campaignProgress() {
+  const v = parseInt(localStorage.getItem('ic.campaignProgress') || '0', 10);
+  return isNaN(v) ? 0 : Math.max(0, Math.min(12, v));
+}
+function setCampaignProgress(n) {
+  const v = Math.max(0, Math.min(12, n | 0));
+  try { localStorage.setItem('ic.campaignProgress', String(v)); } catch (_) {}
+  return v;
+}
+function renderChapterGrid() {
+  const grid = document.getElementById('chapter-grid');
+  if (!grid) return;
+  const act = S.actTab || 1;
+  const prog = campaignProgress();
+  const list = LEVELS.map((l, i) => ({ l, i })).filter(o => (o.l.act || 1) === act);
+  grid.innerHTML = list.map(({ l, i }) => {
+    const cleared = i < prog, current = i === prog, locked = i > prog;
+    const theme = MAP_THEMES[l.map] || {};
+    const color = (theme.greens && theme.greens[0]) || '#3b4034';
+    const state = cleared ? '已通关' : current ? '可挑战' : `第 ${i + 1} 章解锁`;
+    return `<button class="chapter-card ${cleared ? 'cleared' : ''} ${current ? 'current' : ''} ${locked ? 'locked' : ''}"
+      data-ch="${i}" ${locked ? 'disabled' : ''} type="button">
+      <span class="cc-thumb" style="background:${color}"></span>
+      <span><span class="cc-name">${i + 1}. ${l.name}</span><br><span class="cc-state">${state}</span></span>
+    </button>`;
+  }).join('');
+  const devBtn = document.getElementById('dev-skip');
+  if (devBtn) devBtn.hidden = !/[?&]debug=1/.test(location.search);
+  $$('#act-tabs button').forEach(b => b.classList.toggle('active', +b.dataset.act === act));
+}
 function syncStartUI() {
   const mode = S.tutorial ? 'tutorial' : (S.run === 'skirmish' ? 'skirmish' : 'campaign');
   $$('#mode-tabs .mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
   const cfg = $('#skirmish-config');
   if (cfg) cfg.hidden = mode !== 'skirmish';
   if (mode === 'skirmish') renderSlotTable();
+  if (mode === 'campaign') renderChapterGrid();
   $$('#sk-aipersonality button').forEach(b =>
     b.classList.toggle('active', b.dataset.personality === (S.aiPersonality || 'classic')));
   if (S.skirmish) {
@@ -2370,6 +2417,9 @@ function addUnit(type, team, x, y) {
   };
   u.naval = _naval;
   u.air = !!(U[type] && U[type].air);
+  u.boss = !!(U[type] && U[type].boss);
+  u.bossMinion = !!(U[type] && U[type].bossMinion);
+  if (u.boss) { u.maxHp = U[type].hp; u.hp = u.maxHp; }   // Boss 血量不吃章节加成
   if (u.naval) u.cargo = [];
   S.units.push(u);
   pushOutOfBuildings(u);
@@ -3051,6 +3101,31 @@ function campTick(dt) {
   S.campCheckT = (S.campCheckT || 0) - dt;
   if (S.campCheckT > 0) return;
   S.campCheckT = .5;
+  // 第 8 章：深海巨兽出场（进入 12 秒后，放在玩家舰队前方水域）
+  if (S.campaignLevel === 7 && !campFired('boss-sea') && S.time >= 12) {
+    campMark('boss-sea');
+    let sp = null;
+    for (const t of S.terrainList) {
+      if (t[2] === 'water' && !S.units.some(u => u.x === t[0] + .5 && u.y === t[1] + .5)) {
+        if (!sp || (t[0] > 20 && t[1] > 20)) sp = { x: t[0] + .5, y: t[1] + .5 };
+      }
+    }
+    if (sp) {
+      const m = addUnit('seaMonster', ENEMY, sp.x, sp.y);
+      if (m) { m.techGuard = false; }
+      campAlarm('深海巨兽', '海面下有东西——它缠住船了！', { flashMs: 2600 });
+    }
+  }
+  // 第 12 章：敌方主堡血量 30% 时，黑鸦之王骑龙登场
+  if (S.campaignLevel === 11 && !campFired('boss-king')) {
+    const ek = S.buildings.find(b => b.team === ENEMY && b.type === 'keep' && b.hp > 0);
+    if (ek && ek.hp <= ek.maxHp * .3) {
+      campMark('boss-king');
+      const k = addUnit('dragonKing', ENEMY, clamp(ek.x + 2, 1, MAP - 2), clamp(ek.y + 2, 1, MAP - 2));
+      if (k) { k.maxHp = 12000; k.hp = 12000; }
+      campAlarm('黑鸦之王', '他就在那里——终结这一切！', { flashMs: 3000 });
+    }
+  }
   for (const ce of CHAPTER_EVENTS) {
     if (ce.c !== (S.campaignLevel + 1)) continue;
     const key = 'ce' + ce.c + '_' + ce.at;
@@ -3351,6 +3426,137 @@ function spawnTechGuards() {
   });
 }
 /* 防空：箭塔与防空弩炮只打空军；伤害固定、顺序固定 */
+/* ===== 章节 Boss：确定性机制 ===== */
+function updateBosses(dt) {
+  // 深海巨兽：缠绕 + 召唤
+  const sea = S.units.find(u => u.boss && u.type === 'seaMonster' && u.hp > 0);
+  if (sea) {
+    sea.summonT = (sea.summonT || 30) - dt;
+    if (sea.summonT <= 0) {
+      sea.summonT = 30;
+      for (let i = 0; i < 2; i++) {
+        const a = i * Math.PI;
+        const m = addUnit('seaSpawn', sea.team, clamp(sea.x + Math.cos(a) * 2, 1, MAP - 2), clamp(sea.y + Math.sin(a) * 2, 1, MAP - 2));
+        if (m) m.bossMinion = true;
+      }
+      floatText(sea.x, sea.y - 2, '海怪召唤幼体', '#9ad0ff');
+    }
+    // 缠绕最近的海军单位
+    if (!sea.wrapTarget) {
+      let best = null, bd = 1e9;
+      for (const u of S.units) {
+        if (!u.naval || u.hp <= 0 || u.team === sea.team || u.wrappedBy) continue;
+        const d = Math.hypot(u.x - sea.x, u.y - sea.y);
+        if (d <= 2.0 && d < bd) { bd = d; best = u; }
+      }
+      if (best) { sea.wrapTarget = best.id; best.wrappedBy = sea.id; }
+    }
+    if (sea.wrapTarget) {
+      const t = S.units.find(u => u.id === sea.wrapTarget);
+      if (!t || t.hp <= 0) { sea.wrapTarget = null; }
+      else {
+        t.x = sea.x + Math.cos(S.tick * .05) * 1.2;
+        t.y = sea.y + Math.sin(S.tick * .05) * 1.2;
+        t.path = null; t.pathGoal = null;
+        sea.drainT = (sea.drainT || 0) + dt;
+        if (sea.drainT >= .5) {
+          sea.drainT = 0;
+          damage(t, 12, null);
+          sea.hp = Math.min(sea.maxHp, sea.hp + 12);
+        }
+      }
+    }
+    // 触手横扫
+    sea.sweepT = (sea.sweepT || 6) - dt;
+    if (sea.sweepT <= 0) {
+      sea.sweepT = 9;
+      for (const u of S.units) {
+        if (!u.naval || u.hp <= 0) continue;
+        if (u.team === sea.team) continue;
+        const d = Math.hypot(u.x - sea.x, u.y - sea.y);
+        if (d > 3) continue;
+        damage(u, 35, null);
+        const a = Math.atan2(u.y - sea.y, u.x - sea.x);
+        u.x = clamp(u.x + Math.cos(a) * .8, 1, MAP - 2);
+        u.y = clamp(u.y + Math.sin(a) * .8, 1, MAP - 2);
+      }
+      floatText(sea.x, sea.y - 2, '触手横扫', '#9ad0ff');
+      Sound.play('siren');
+    }
+  }
+
+  // 黑鸦之王：多阶段
+  const king = S.units.find(u => u.boss && u.type === 'dragonKing' && !u.dead);
+  if (king) {
+    const hpK = king.hp / king.maxHp;
+    if (hpK <= .3 && !king.air) {
+      king.air = true; king.phase = 2;
+      king.h = 76; king.speed = 1.6;
+      campAlarm('黑鸦之王升空', '他骑上了巨龙——防空火力，全力开火！', { flashMs: 2600 });
+      Speech.say('你以为这就赢了？让天空也燃烧！', { urgent: true });
+    }
+    if (king.air) {
+      // 酸液喷吐：随机区域（用 tick 决定，确定性）
+      king.acidT = (king.acidT || 8) - dt;
+      if (king.acidT <= 0) {
+        king.acidT = 8;
+        const pk = S.buildings.find(b => b.team === PLAYER && b.type === 'keep');
+        const cx = pk ? pk.x + ((S.tick % 7) - 3) : MAP / 2;
+        const cy = pk ? pk.y + ((S.tick % 5) - 2) : MAP / 2;
+        S.acidZones = S.acidZones || [];
+        S.acidZones.push({ x: cx, y: cy, t: 5, tick: S.tick });
+        for (const u of S.units) {
+          if (u.team !== PLAYER || u.hp <= 0 || u.air) continue;
+          if (Math.hypot(u.x - cx, u.y - cy) <= 2.4) damage(u, 45, null);
+        }
+        burst(cx, cy, 'poison', 16);
+      }
+      // 召唤护卫
+      king.summonT2 = (king.summonT2 || 20) - dt;
+      if (king.summonT2 <= 0) {
+        king.summonT2 = 20;
+        for (let i = 0; i < 2; i++) {
+          const g = addUnit('griffinKnight', king.team,
+            clamp(king.x + (i ? 1.6 : -1.6), 1, MAP - 2), clamp(king.y + 1.2, 1, MAP - 2));
+          if (g) g.bossMinion = true;
+        }
+        floatText(king.x, king.y - 2, '召唤狮鹫护卫', '#ffb3a0');
+      }
+      // 狂暴
+      if (hpK <= .1 && !king.enraged) {
+        king.enraged = true;
+        king.cdBase = U.dragonKing.cd;
+        floatText(king.x, king.y - 2, '狂暴！攻速翻倍', '#ff6a4a');
+        Speech.say('那就一起坠入深渊！', { urgent: true });
+      }
+      if (king.enraged) king.cdMul = .5; else king.cdMul = 1;
+    }
+    // 坠地濒死
+    if (king.hp <= 0 && king.air && !king.downed) {
+      king.hp = 1; king.downed = 10; king.air = false;
+      campTask('巨龙坠地', '10 秒内处决黑鸦之王');
+    }
+    if (king.downed) {
+      king.downed -= dt;
+      if (king.downed <= 0) { king.dead = true; king.hp = 0; }
+    }
+  }
+  // 酸液毒雾持续伤害
+  if (S.acidZones && S.acidZones.length) {
+    for (const z of S.acidZones) {
+      z.t -= dt;
+      z.dmgT = (z.dmgT || 0) + dt;
+      if (z.dmgT >= .5) {
+        z.dmgT = 0;
+        for (const u of S.units) {
+          if (u.team !== PLAYER || u.hp <= 0 || u.air) continue;
+          if (Math.hypot(u.x - z.x, u.y - z.y) <= 2.2) damage(u, 6, null);
+        }
+      }
+    }
+    S.acidZones = S.acidZones.filter(z => z.t > 0);
+  }
+}
 function updateAirDefense(dt) {
   for (const b of S.buildings) {
     if (b.hp <= 0) continue;
@@ -4484,6 +4690,11 @@ function engage(u, target, dt) {
   }
 }
 function updateUnit(u, dt) {
+  if (u.wrappedBy) {
+    const m = S.units.find(x => x.id === u.wrappedBy && x.hp > 0);
+    if (m) return;                 // 被缠绕：完全瘫痪
+    u.wrappedBy = null;
+  }
   u.dbgBlocked = trulyStuck(u);
   // 锚点式卡死检测：每 0.5 秒和锚点比位移，避免「被推挤来回抖动」时逐帧位移过大而漏判
   if (!u.stuckAnchor) u.stuckAnchor = { x: u.x, y: u.y, t: 0 };
@@ -6424,6 +6635,7 @@ function update(dt) {
     if (S.wave.timer <= 0) launchWave();
   }
   updateAdaptiveMusic(dt);
+  updateBosses(dt);
   updateAirDefense(dt);
   updateTechBuildings(dt);
   campTick(dt);
@@ -9679,6 +9891,25 @@ function bindUI() {
     S.allyEnabled = e.currentTarget.classList.contains('active');
     Sound.play('ui');
   });
+  $$('#act-tabs button').forEach(btn => btn.addEventListener('pointerdown', e => {
+    e.preventDefault(); S.actTab = +btn.dataset.act; renderChapterGrid(); Sound.play('ui');
+  }));
+  const gridEl = document.getElementById('chapter-grid');
+  if (gridEl) gridEl.addEventListener('pointerdown', e => {
+    const card = e.target.closest('.chapter-card');
+    if (!card || card.disabled) return;
+    e.preventDefault();
+    const i = +card.dataset.ch;
+    IronCrown.startChapter(i);
+    Sound.play('ui');
+  });
+  const devSkip = document.getElementById('dev-skip');
+  if (devSkip) devSkip.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    setCampaignProgress(campaignProgress() + 1);
+    renderChapterGrid();
+    toast('已跳关：当前进度 ' + campaignProgress() + '/12', '', 'scroll');
+  });
   $$('#mode-tabs .mode-tab').forEach(btn => btn.addEventListener('pointerdown', () => {
     const mode = btn.dataset.mode;
     S.tutorial = mode === 'tutorial';
@@ -10786,6 +11017,10 @@ window.IronCrown = {
   },
   isUnlocked: (k) => isUnlocked(k),
   levels: () => LEVELS.map(l => ({ act: l.act, name: l.name, map: l.map })),
+  renderChapters: (act) => { if (act) S.actTab = act; renderChapterGrid(); return document.querySelectorAll('#chapter-grid .chapter-card').length; },
+  progress: () => campaignProgress(),
+  setProgress: (n) => { setCampaignProgress(n); renderChapterGrid(); return campaignProgress(); },
+  devSkip: () => { setCampaignProgress(campaignProgress() + 1); renderChapterGrid(); return campaignProgress(); },
   chapterEvents: () => CHAPTER_EVENTS.map(e => ({ c: e.c, at: e.at, t: e.t })),
   setChapter: (lv) => {
     S.campaignLevel = Math.max(0, Math.min(11, lv | 0));
