@@ -13,6 +13,38 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+/* ===== 确定性随机：模拟流 / 表现流 分离 =====
+   锁步要求「同 seed 同结果」，而渲染帧率会浮动并消耗随机数；
+   所以模拟与视觉必须用互不干扰的两条流。这里直接接管 Math.random，
+   调用点无需改动：update() 期间走模拟流，其余时间走表现流。 */
+function makeRng(seed) {
+  let a = seed | 0;
+  return {
+    next() {
+      a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    },
+    state() { return a >>> 0; },
+    reset(v) { a = v | 0; }
+  };
+}
+let simRng = makeRng(0xC0FFEE);
+let visRng = makeRng(0xBEEF11);
+let __rngMode = 'vis';
+const __origRandom = Math.random.bind(Math);
+Math.random = function () {
+  return __rngMode === 'sim' ? simRng.next() : visRng.next();
+};
+function seedRngs(seed) {
+  const sd = (seed | 0) || 0xC0FFEE;
+  simRng = makeRng(sd);
+  visRng = makeRng(sd ^ 0x9E3779B9);
+  __rngMode = 'vis';
+}
+function rngState() { return { sim: simRng.state(), vis: visRng.state(), mode: __rngMode }; }
+
 const TILE_W = 64, TILE_H = 32, HW = 32, HH = 16;
 const MAP = 56;
 const MAP_PX_W = MAP * 2 * HW, MAP_PX_H = MAP * 2 * HH;
@@ -2244,6 +2276,8 @@ function resetWorld() {
   S.enemyChest = 600;
   S.tech = {}; S.superCd = 0; S.superKey = null; S.superAim = false; S.forceAim = false; S.aiPrimary = null; S.radar = false; S.helpMark = null;
   S.stats = { kills: 0, losses: 0, gathered: 0 };
+  seedRngs(S.seed || 0xC0FFEE);
+  S.tick = 0;
   S.mvp = { kills: 0, dmgB: 0, gold: 0 };
   S.lastKiller = null;
   const L = currentLevel();
@@ -2251,6 +2285,10 @@ function resetWorld() {
   // A skirmish keeps the roster the player configured; campaign always uses the default.
   if (S.run !== 'skirmish' || !S.slots || S.slots.length !== 4) S.slots = defaultSlots(S.faction);
   S.slotErrors = validateSlots(S.slots);
+  if (S.seed === undefined) {
+    const qs = new URLSearchParams(location.search).get('seed');
+    S.seed = qs ? (parseInt(qs, 10) | 0) : 0xC0FFEE;
+  }
   S.supersEnabled = !(S.run === 'skirmish' && S.skirmish) || !!S.skirmish.supers;
   if (S.run === 'skirmish') {
     const pick = S.skirmish && S.skirmish.map;
@@ -5383,6 +5421,7 @@ function allyBase() {
 }
 /* ------------- game update ------------- */
 function update(dt) {
+  S.tick = (S.tick || 0) + 1;
   S.time += dt;
   if (S.mode !== 'playing' && Music.mode) Music.pause();
   S.pathBudget = 4;
@@ -9498,11 +9537,26 @@ function endGame(win) {
 /* ------------- loop ------------- */
 let last = performance.now();
 let miniLast = 0;
+const TICK = 1 / 20;          // 逻辑固定 20Hz
+const MAX_STEPS = 5;          // 单帧最多补 5 步，防止卡顿后的死亡螺旋
+let __acc = 0;
 function loop(now) {
-  const dt = Math.min(.05, (now - last) / 1000);
+  const dt = Math.min(.25, (now - last) / 1000);
   last = now;
-  if ((S.mode === 'playing' || S.mode === 'spectating') && !S.paused) update(dt * (S.devSpeed || 1));
-  else {
+  if ((S.mode === 'playing' || S.mode === 'spectating') && !S.paused) {
+    __acc += dt;
+    const speed = S.devSpeed || 1;
+    let steps = 0;
+    while (__acc >= TICK && steps < MAX_STEPS * speed) {
+      __rngMode = 'sim';          // 只有模拟期间消耗模拟流
+      update(TICK);
+      __rngMode = 'vis';
+      __acc -= TICK;
+      steps++;
+    }
+    if (steps >= MAX_STEPS * speed) __acc = 0;
+  } else {
+    __rngMode = 'vis';
     updateParticles(dt);
     updateCamera(dt);
   }
@@ -9566,6 +9620,20 @@ window.IronCrown = {
     intensity: (k) => Music.setIntensity(k)
   },
   hitTarget: (t, amount, src) => damage(t, amount, src),
+  tick: (n) => { const k = n === undefined ? 1 : n; for (let i = 0; i < k; i++) { __rngMode = 'sim'; update(1/20); } __rngMode = 'vis'; return S.tick; },
+  seed: (n) => { if (n !== undefined) { S.seed = n | 0; seedRngs(S.seed); } return S.seed; },
+  digest: () => {
+    const q = (v) => Math.round(v * 100) / 100;
+    const parts = [`t${S.tick || 0}`, `g${Math.round(S.gold)}`, `f${S.wave ? Math.round(S.wave.timer * 100) : 0}`];
+    for (const u of [...S.units].sort((a, b) => (a.id || 0) - (b.id || 0)))
+      parts.push(`u${u.id || 0}:${u.type}:${u.team}:${q(u.x)}:${q(u.y)}:${Math.round(u.hp)}`);
+    for (const b of [...S.buildings].sort((a, b) => (a.id || 0) - (b.id || 0)))
+      parts.push(`b${b.id || 0}:${b.type}:${b.team}:${q(b.x)}:${q(b.y)}:${Math.round(b.hp)}`);
+    const str = parts.join('|');
+    let h = 0x811C9DC5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return { tick: S.tick || 0, hash: (h >>> 0).toString(16), len: str.length, rng: rngState() };
+  },
   isUnlocked: (k) => isUnlocked(k),
   tutGrant: () => { tutGrantAirstrike(); return S.superKey; },
   renderSlots: () => { try { renderSlotTable(); return 'ok'; } catch (e) { return 'ERR ' + e.message; } },
