@@ -280,6 +280,11 @@ const TECH_BUILDINGS = {
 };
 
 const B = {
+  dock: {
+    name: '码头', w: 3, d: 3, h: 26, hp: 900, cost: 220, pop: 2,
+    produces: ['transport', 'ballistaShip', 'ramShip'],
+    desc: '必须建在海岸线。生产运兵船、弩炮战舰与冲角快船，提供 2 点人口。'
+  },
   keep: {
     faithProd: 2,
     name: '赤蔷薇主堡', enemyName: '黑鸦主堡', w: 3, d: 3, hp: 2600, h: 126,
@@ -442,6 +447,21 @@ const U = {
     name: '弩车', enemyName: '黑鸦弩车', hp: 210, speed: 1.3, dmg: 32, range: 6.6,
     cd: 2.3, aggro: 6.5, pop: 2, cost: 190, time: 11, h: 36, producer: 'workshop', icon: 'archer',
     role: '弩车', desc: '装在木车上的重型弩，射程远、单发高，适合掩护冲车推进。'
+  },
+  transport: {
+    name: '运兵船', hp: 700, speed: 1.2, dmg: 0, range: .9, cd: 1.5, aggro: 0,
+    pop: 0, cost: 180, time: 10, h: 34, producer: 'dock', naval: true, cargoCap: 5,
+    role: '运输船', desc: '可装载最多 5 名步兵，开到浅水或岸边卸载。被击沉时乘员全部阵亡。'
+  },
+  ballistaShip: {
+    name: '弩炮战舰', hp: 420, speed: 1.4, dmg: 30, range: 12, cd: 2.2, aggro: 10,
+    pop: 0, cost: 240, time: 12, h: 36, producer: 'dock', naval: true,
+    role: '远程战舰', desc: '射程极远，可轰击岸边目标；无法攻击内陆。'
+  },
+  ramShip: {
+    name: '冲角快船', hp: 300, speed: 3.2, dmg: 45, range: .95, cd: 1.2, aggro: 8,
+    pop: 0, cost: 150, time: 8, h: 26, producer: 'dock', naval: true,
+    role: '突击快船', desc: '速度极快，专用于撞击敌方运兵船与战舰。'
   },
   baseVehicle: {
     name: '基地车', enemyName: '黑鸦基地车', hp: 420, speed: 1.35, dmg: 0, range: .9,
@@ -954,6 +974,7 @@ const TERRAIN_BRIDGES = {
 const HEAVY_TERRAIN_UNITS = new Set(['knight', 'ram', 'catapult', 'scorpion', 'baseVehicle']);
 function terrainSpeedAt(u, terr) {
   const t = terr === undefined ? terrainAt(u.x, u.y) : terr;
+  if (t === 'shallow') return u.naval ? 1 : .6;    // 浅水：陆军涉水减速
   if (t === 'marsh') return HEAVY_TERRAIN_UNITS.has(u.type) ? .6 : .8;   // 沼泽：轻装 -20%，重甲 -40%
   if (t === 'road') return 1.25;
   return 1;
@@ -1159,6 +1180,20 @@ function generateTerrain() {
         cy: tiles.reduce((n, t) => n + t[1] + .5, 0) / tiles.length });
     }
   }
+  // 浅水过渡带：与陆地正交相邻的水面改为 shallow（只处理一圈，湖心仍是深水）
+  const shallowAdd = [];
+  for (const k of Object.keys(S.terrain)) {
+    if (S.terrain[k] !== 'water') continue;
+    const [x, y] = k.split(',').map(Number);
+    const nbr = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]];
+    for (const [nx, ny] of nbr) {
+      const nt = S.terrain[nx + ',' + ny];
+      if (nx >= 0 && ny >= 0 && nx < MAP && ny < MAP && nt !== 'water' && nt !== 'shallow') {
+        shallowAdd.push(k); break;
+      }
+    }
+  }
+  for (const k of shallowAdd) S.terrain[k] = 'shallow';
   S.terrainList = Object.keys(S.terrain).map(k => {
     const [x, y] = k.split(',').map(Number);
     return [x, y, S.terrain[k]];
@@ -2186,6 +2221,7 @@ function addBuilding(type, tx, ty, team, opts = {}) {
   return b;
 }
 function addUnit(type, team, x, y) {
+  const _naval = !!(U[type] && U[type].naval);
   const d = U[type];
   let hp = team === ENEMY ? Math.round(d.hp * (S.enemyMods?.hp || 1)) : team === ALLY ? d.hp : Math.round(d.hp * playerHpMul(type) * unitHpFactionMul(type));
   const u = {
@@ -2197,6 +2233,8 @@ function addUnit(type, team, x, y) {
     rank: 1, xp: 0, kills: 0, garrisoned: null,
     scan: 0, home: { x, y }, dead: false, teamId: teamIdForTeam(team)
   };
+  u.naval = _naval;
+  if (u.naval) u.cargo = [];
   S.units.push(u);
   pushOutOfBuildings(u);
   return u;
@@ -3695,12 +3733,28 @@ function narrowSlitAt(tx, ty, r) {
 }
 function walkBlocked(tx, ty, r) {
   const x = tx + .5, y = ty + .5;
-  if (terrainAt(x, y) === 'water') return true;
+  const t = terrainAt(x, y);
+  if (t === 'water') return true;          // 深水：陆军禁行；浅水/桥可走
+  if (t === 'bridge') return false;
   for (const b of S.buildings) {
     if (x > b.tx - .24 - r && x < b.tx + b.w + .24 + r
       && y > b.ty - .24 - r && y < b.ty + b.d + .24 + r) return true;
   }
   return false;
+}
+/* 海军：只能走深水/浅水/桥；陆地与建筑都阻挡 */
+function navalBlocked(tx, ty, r) {
+  const x = tx + .5, y = ty + .5;
+  const t = terrainAt(x, y);
+  if (t !== 'water' && t !== 'shallow' && t !== 'bridge') return true;
+  for (const b of S.buildings) {
+    if (x > b.tx - .24 - r && x < b.tx + b.w + .24 + r
+      && y > b.ty - .24 - r && y < b.ty + b.d + .24 + r) return true;
+  }
+  return false;
+}
+function blockedForUnit(u, tx, ty, r) {
+  return (u && u.naval) ? navalBlocked(tx, ty, r) : walkBlocked(tx, ty, r);
 }
 function segBlocked(ax, ay, bx, by, r) {
   const d = Math.hypot(bx - ax, by - ay);
@@ -3805,7 +3859,7 @@ function findPath(sx, sy, tx, ty, r, unit) {
   const W = MAP, N = W * W;
   const blocked = new Uint8Array(N);
   for (let y = 0; y < W; y++) {
-    for (let x = 0; x < W; x++) if (walkBlocked(x, y, r)) blocked[y * W + x] = 1;
+    for (let x = 0; x < W; x++) if (blockedForUnit(unit, x, y, r)) blocked[y * W + x] = 1;
   }
   // 通路网格后处理：把两侧都被挡住的窄缝也标成不可通行，杜绝「进得去出不来」
   const baseBlocked = blocked.slice();
@@ -3976,7 +4030,7 @@ function moveTowards(u, tx, ty, dt, stop = 0) {
     while (u.path.length > 1 && Math.hypot(u.x - u.path[0].x, u.y - u.path[0].y) < .5) u.path.shift();
     gx = u.path[0].x; gy = u.path[0].y;
   } else if (!u.path) {
-    if (walkBlocked(Math.floor(u.x), Math.floor(u.y), unitRadius(u))) {
+    if (blockedForUnit(u, Math.floor(u.x), Math.floor(u.y), unitRadius(u))) {
       const free = nearestFreeSpot(u.x, u.y, 4, unitRadius(u));
       if (free) {
         u.x = free.x; u.y = free.y; u.path = null;
@@ -4400,6 +4454,7 @@ function solveOverlap() {
     for (let j = i + 1; j < arr.length; j++) {
       if (arr[j].garrisoned) continue;
       const a = arr[i], b = arr[j];
+      if (!!a.naval !== !!b.naval) continue;
       const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
       const min = .54;
       if (d > .001 && d < min) {
@@ -4526,6 +4581,14 @@ function enemyHasBase() {
 function kill(target) {
   if (target.dead) return;
   if (!S.mvp) S.mvp = { kills: 0, dmgB: 0, gold: 0 };
+  if (target.naval && target.cargo && target.cargo.length) {
+    const ids = target.cargo.slice();
+    target.cargo = [];
+    for (const id of ids) {
+      const cu = S.units.find(x => x.id === id);
+      if (cu) { cu.garrisoned = null; kill(cu); }
+    }
+  }
   target.dead = true;
   if (target.team === ENEMY) tutEmit('kill', { kind: target.kind, type: target.type });
   Sound.play('death');
@@ -4793,6 +4856,35 @@ function heroInProduction() {
     if (line.queue.some(it => it.type === 'hero')) return true;
   }
   return false;
+}
+function unloadTransport(ship, wx, wy) {
+  if (!ship || !ship.cargo || !ship.cargo.length) { toast('船上没有部队', 'warn', 'workshop'); return; }
+  let landed = 0;
+  for (const id of ship.cargo.slice()) {
+    const u = S.units.find(x => x.id === id);
+    if (!u) { ship.cargo = ship.cargo.filter(x => x !== id); continue; }
+    let spot = null;
+    for (let r = 0; r <= 3 && !spot; r++) {
+      for (let a = 0; a < 12; a++) {
+        const tx = Math.round(wx + Math.cos(a * Math.PI / 6) * r);
+        const ty = Math.round(wy + Math.sin(a * Math.PI / 6) * r);
+        if (!inMap(tx, ty)) continue;
+        if (!inMap(tx, ty)) continue;
+        const t = terrainAt(tx + .5, ty + .5);
+        if (t === 'water' || t === 'shallow') continue;
+        if (walkBlocked(tx, ty, .34)) continue;
+        spot = { x: tx + .5, y: ty + .5 };
+        break;
+      }
+    }
+    if (!spot) continue;
+    u.garrisoned = null;
+    u.x = spot.x; u.y = spot.y; u.path = null; u.pathGoal = null;
+    ship.cargo = ship.cargo.filter(x => x !== id);
+    landed++;
+  }
+  toast(landed ? ('已登陆 ' + landed + ' 人') : '附近没有可用登陆点', landed ? '' : 'warn', 'shield');
+  if (landed) Sound.play('built');
 }
 function tryTrain(type, n = 1) {
   if (Net.online && !Net.applying) { const c = { a: 'train', type, n }; Net.issue(c); Net.stageLocal(c); return; }
@@ -5173,6 +5265,17 @@ function withinBuildRadius(type, tx, ty) {
     && Math.hypot(b.x - cx, b.y - cy) <= BUILD_RADIUS + Math.max(b.w, b.d) * .25);
 }
 function canPlace(type, tx, ty, opts = {}) {
+  if (type === 'dock') {
+    const d = B.dock;
+    let coast = false;
+    for (let y = ty - 1; y <= ty + d.d && !coast; y++) {
+      for (let x = tx - 1; x <= tx + d.w; x++) {
+        const t = terrainAt(x, y);
+        if (t === 'water' || t === 'shallow') { coast = true; break; }
+      }
+    }
+    if (!coast) return false;
+  }
   const d = B[type];
   if (tx < 0 || ty < 0 || tx + d.w > MAP || ty + d.d > MAP) return false;
   if (!opts.ignoreBuildRadius && !playerHasKeep()) return false;
@@ -9102,6 +9205,26 @@ function hideBoxBar() {
 }
 function commandAt(sx, sy) {
   if (S.placing) { cancelPlacement(); return; }
+  {
+    const ship = S.selected.find(u => u.naval && u.type === 'transport' && u.hp > 0);
+    if (ship) {
+      const hit = pickAt(sx, sy);
+      if (hit && hit.type === 'unit' && hit.ref.team === PLAYER && !hit.ref.naval && !hit.ref.garrisoned) {
+        const tgt = hit.ref;
+        if (Math.hypot(tgt.x - ship.x, tgt.y - ship.y) > 2.2) { toast('运兵船离目标太远', 'warn', 'workshop'); return; }
+        ship.cargo = ship.cargo || [];
+        if (ship.cargo.length >= 5) { toast('运兵船已满（5/5）', 'warn', 'workshop'); return; }
+        ship.cargo.push(tgt.id);
+        tgt.garrisoned = ship.id;
+        tgt.x = ship.x; tgt.y = ship.y;
+        toast('已装载 ' + ship.cargo.length + '/5', '', 'scroll');
+        Sound.play('ui');
+        return;
+      }
+      const w = screenToWorld(sx, sy);
+      if (terrainAt(w.x, w.y) !== 'water') { unloadTransport(ship, w.x, w.y); return; }
+    }
+  }
   if (Net.online && !Net.applying && S.selected.length) {
     // 用世界坐标打包，避免两端镜头不同导致目标偏移
     const hit0 = pickAt(sx, sy);
@@ -10400,6 +10523,11 @@ window.IronCrown = {
     intensity: (k) => Music.setIntensity(k)
   },
   hitTarget: (t, amount, src) => damage(t, amount, src),
+  commandAt: (sx, sy) => commandAt(sx, sy),
+  unload: (ship, x, y) => unloadTransport(ship, x, y),
+  navalBlocked: (x, y, r) => navalBlocked(x, y, r === undefined ? .34 : r),
+  terrainAt: (x, y) => terrainAt(x, y),
+  walkBlocked: (x, y, r) => walkBlocked(x, y, r === undefined ? .34 : r),
   tick: (n) => { const k = n === undefined ? 1 : n; for (let i = 0; i < k; i++) { __rngMode = 'sim'; update(1/20); } __rngMode = 'vis'; return S.tick; },
   seed: (n) => { if (n !== undefined) { S.seed = n | 0; seedRngs(S.seed); } return S.seed; },
   net: {
@@ -10422,7 +10550,7 @@ window.IronCrown = {
     const q = (v) => Math.round(v * 100) / 100;
     const parts = [`t${S.tick || 0}`, `g${Math.round(S.gold)}`, `f${S.wave ? Math.round(S.wave.timer * 100) : 0}`];
     for (const u of [...S.units].sort((a, b) => (a.id || 0) - (b.id || 0)))
-      parts.push(`u${u.id || 0}:${u.type}:${u.team}:${q(u.x)}:${q(u.y)}:${Math.round(u.hp)}`);
+      parts.push(`u${u.id || 0}:${u.type}:${u.team}:${q(u.x)}:${q(u.y)}:${Math.round(u.hp)}:${(u.cargo || []).join('.')}`);
     for (const b of [...S.buildings].sort((a, b) => (a.id || 0) - (b.id || 0)))
       parts.push(`b${b.id || 0}:${b.type}:${b.team}:${q(b.x)}:${q(b.y)}:${Math.round(b.hp)}:${q(b.capProgress || 0)}`);
     const str = parts.join('|');
