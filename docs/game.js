@@ -2780,6 +2780,38 @@ const Net = {
   tick: 0, pending: [], inbox: {}, seq: 0, peerDigest: {},
   send(o) { try { if (this.dc && this.dc.readyState === 'open') { this.dc.send(JSON.stringify(o)); this.sent = (this.sent || 0) + 1; } } catch (_) {} },
   encode(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); },
+  /* 发给微信/QQ 群的“战书”：代码前后带人话 */
+  warText(code, kind) {
+    const tail = kind === 'answer' ? '回传给房主完成连接。' : '进入联机大厅「加入房间」应战。';
+    return '【铁与王冠】指挥官，我向你发起决斗！\n'
+      + '请复制以下整段代码，' + tail + '\n\n' + String(code || '');
+  },
+  /* 对手会把中文一起复制过来：这里只捞出那段长代码 */
+  looksLikeCode(str) {
+    try {
+      const obj = JSON.parse(decodeURIComponent(escape(atob(str))));
+      return !!(obj && typeof obj.sdp === 'string');
+    } catch (_) { return false; }
+  },
+  extractCode(text) {
+    let raw = String(text == null ? '' : text);
+    if (!raw) return '';
+    raw = raw.replace(/[\r\n\t ]+/g, '')
+             .replace(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/g, '');
+    const cands = (raw.match(/[A-Za-z0-9+/=]{60,}/g) || []).sort((a, b) => b.length - a.length);
+    for (const c of cands) {
+      if (this.looksLikeCode(c)) return c;
+      // 前缀被英文粘连时，逐位尝试后缀
+      for (let i = 1; i < Math.min(32, c.length - 40); i++) {
+        const sub = c.slice(i);
+        if (this.looksLikeCode(sub)) return sub;
+      }
+    }
+    // 都不是合法 SDP：退化为最长 base64 段
+    if (cands.length) return cands[0];
+    const cleaned = raw.replace(/[^A-Za-z0-9+/=]/g, '');
+    return cleaned.length >= 20 ? cleaned : '';
+  },
   decode(str) { return JSON.parse(decodeURIComponent(escape(atob(String(str).trim())))); },
   makePc() {
     const pc = new RTCPeerConnection({ iceServers: [
@@ -2836,6 +2868,8 @@ const Net = {
     return this.encode({ t: 'offer', sdp: this.pc.localDescription.sdp });
   },
   async acceptOffer(code) {
+    code = this.extractCode(code);
+    if (!code) throw new Error('BAD_CODE');
     this.role = 'guest'; this.id = 2;
     this.pc = this.makePc();
     this.pc.ondatachannel = ev => this.setupDc(ev.channel);
@@ -2846,6 +2880,9 @@ const Net = {
     return this.encode({ t: 'answer', sdp: this.pc.localDescription.sdp });
   },
   async acceptAnswer(code) {
+    if (!this.pc) throw new Error('NO_PC');
+    code = this.extractCode(code);
+    if (!code) throw new Error('BAD_CODE');
     const obj = this.decode(code);
     await this.pc.setRemoteDescription({ type: 'answer', sdp: obj.sdp });
     return true;
@@ -10080,7 +10117,7 @@ function bindUI() {
       const ta = $('#net-offer'); if (ta) ta.value = code;
       netStatus('邀请码已生成：复制发给对手', false);
       Sound.play('ui');
-    } catch (e) { netStatus('生成失败：' + e.message, true); }
+    } catch (e) { netStatus('生成失败：' + (e.message === 'BAD_CODE' ? '代码识别失败' : e.message), true); }
   });
   bindPress($('#net-take-offer'), async () => {
     try {
@@ -10090,7 +10127,12 @@ function bindUI() {
       const ans = await IronCrown.net.acceptOffer(code);
       const ta = $('#net-answer'); if (ta) ta.value = ans;
       netStatus('应答码已生成：复制回传给对手', false);
-    } catch (e) { netStatus('连接失败：' + e.message, true); }
+    } catch (e) {
+      const m = e.message === 'BAD_CODE' ? '没识别到有效代码，请把整段复制进来'
+        : e.message === 'NO_PC' ? '请先点击「生成邀请码」或「加入房间」' : e.message;
+      netStatus(m, true);
+      toast(m, 'warn', 'scroll');
+    }
   });
   bindPress($('#net-take-answer'), async () => {
     try {
@@ -10098,16 +10140,23 @@ function bindUI() {
       if (!code.trim()) { netStatus('先粘贴对手的应答码', true); return; }
       await IronCrown.net.acceptAnswer(code);
       netStatus('已提交应答，等待连接建立…', false);
-    } catch (e) { netStatus('接收失败：' + e.message, true); }
+    } catch (e) {
+      const m = e.message === 'NO_PC' ? '请先点击「生成邀请码」或「加入房间」'
+        : e.message === 'BAD_CODE' ? '没识别到有效代码，请把整段复制进来' : e.message;
+      netStatus(m, true);
+      toast(m, 'warn', 'scroll');
+    }
   });
   $$('.net-copy').forEach(btn => btn.addEventListener('pointerdown', e => {
     e.preventDefault();
     const ta = $(btn.dataset.copy);
     if (!ta || !ta.value) return;
+    const kind = btn.dataset.copy === '#net-answer' ? 'answer' : 'offer';
+    const text = Net.warText(ta.value, kind);
     ta.select();
     try { document.execCommand('copy'); } catch (_) {}
-    if (navigator.clipboard) navigator.clipboard.writeText(ta.value).catch(() => {});
-    toast('已复制', '', 'scroll');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    toast(kind === 'answer' ? '应答码已复制（含战书）' : '战书已复制，去群里发吧', '', 'scroll');
   }));
 
   bindPress($('#btn-codex-close'), () => closeCodex());
@@ -10988,6 +11037,10 @@ window.IronCrown = {
   tick: (n) => { const k = n === undefined ? 1 : n; for (let i = 0; i < k; i++) { __rngMode = 'sim'; update(1/20); } __rngMode = 'vis'; return S.tick; },
   seed: (n) => { if (n !== undefined) { S.seed = n | 0; seedRngs(S.seed); } return S.seed; },
   net: {
+    warText: (code, kind) => Net.warText(code, kind),
+    encode: (o) => Net.encode(o),
+    extractCode: (t) => Net.extractCode(t),
+    acceptAnswerRaw: (c) => Net.acceptAnswer(c),
     setDelay: (n) => { NET_DELAY = Math.max(1, Math.min(8, n | 0)); return NET_DELAY; },
     createOffer: () => Net.createOffer(),
     acceptOffer: (c) => Net.acceptOffer(c),
