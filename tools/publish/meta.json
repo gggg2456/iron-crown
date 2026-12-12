@@ -1,6 +1,6 @@
 {
   "description": "铁与王冠 · Iron & Crown —— 中世纪红色警戒风格即时战略（Canvas 2D + Electron）",
-  "commitMessage": "v3.5.2 发布脚本加固：curl 重试、2xx 响应必须是 JSON（HTML 502 页判定失败）、资产上传 3 次重试与错误信息去标签截断",
-  "releaseName": "v3.5.2 最终封盘",
-  "releaseBody": "## 铁与王冠 v3.5.2 · Windows x64 独立版\n\n解压后双击 `IronCrown.exe` 即可开玩，免安装、无需联网。\n\n- 压缩包：{SIZE_MB} MB\n- SHA256：`{SHA256}`\n- 运行环境：Windows 10 / 11 x64\n\n### 本版内容\n\n这一版**只加固发布管线**，游戏内容与 v3.5.1 完全一致：\n\n- `push.ps1` 内置 GitHub 域名 IP 覆盖（绕开 DNS 污染），换网络自动用 `nslookup 8.8.8.8` 刷新\n- curl 自带 `--retry 3 --retry-all-errors`\n- **2xx 响应必须是 JSON**：以 `<` 开头的 HTML 页面（GitHub 502 Bad Gateway）一律判定为失败并重试，绝不把报错当成功\n- 资产上传独立 3 次重试，错误信息剥标签截断，不再灌满控制台\n\n### 核心玩法（沿用 v3.5.1）\n\n- 12 章三幕战役（第一章陆战 → 第二幕海战 → 第三幕空战）\n- 海陆空三军：码头/运兵船/弩炮战舰/冲角快船、狮鹫塔/侦察飞艇/狮鹫骑士/轰炸机、防空弩炮\n- 章节 Boss：第 8 章深渊海怪（缠绕/吸血/召唤）、第 12 章黑鸦之王飞行形态（酸液/召唤/狂暴/坠落濒死）\n- P2P 联机：一键战书文案 + 粘贴智能清洗 + Lockstep 帧同步\n\n### 验收\n\n| 项 | 结果 |\n| --- | --- |\n| 12 章三幕与科技锁矩阵 | PASS |\n| 海陆空混编 27 单位 1000 tick | 全 EQUAL |\n| 章节 Boss 全阶段 | PASS |\n| 联机战书复制/清洗/空指针 | PASS |\n| 经典 300 秒基线 | 零漂移 |\n\n完整说明见 [README](https://github.com/{LOGIN}/{REPO}#readme)。"
+  "commitMessage": "v3.5.3 修复联机页签遮挡：切到遭遇战时彻底隐藏战役章节列表，战役页签恢复显示；手机端一屏内可见开始按钮",
+  "releaseName": "v3.5.3 页签遮挡修复",
+  "releaseBody": "## 铁与王冠 v3.5.3 · Windows x64 独立版\n\n解压后双击 `IronCrown.exe` 即可开玩，免安装、无需联网。\n\n- 压缩包：{SIZE_MB} MB\n- SHA256：`{SHA256}`\n- 运行环境：Windows 10 / 11 x64\n\n### 修复\n\n- 切到【遭遇战】时，战役章节列表（第一幕/第二幕卡片）**彻底隐藏**，只显示资金、部队、地图、阵营分配、AI 难度\n- 切回【战役】时章节列表恢复，遭遇战设置隐藏\n- 手机端 390×844 一屏内可见【开始征战】按钮，无需滚动\n\n### 验证\n\n```\ninitial          campaign  chapter=false cfg=true\nskirmish         skirmish  chapter=true  cfg=false\nback             campaign  chapter=false cfg=true\nstart button @390x844: top 742 / bottom 816 / vh 844  visible\n```\n\n### 已知规划\n\n一键联机（房间号）评估已完成：可行，计划放在 v3.6.0，采用 PeerJS 公共信令 + 战书降级，不影响单机与离线。\n\n完整说明见 [README](https://github.com/{LOGIN}/{REPO}#readme)。"
 }

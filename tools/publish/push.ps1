@@ -53,7 +53,11 @@ function Get-RealIp([string]$HostName) {
   } catch { }
   return $null
 }
+# Only refresh api.github.com: its CNAME is stable. uploads.github.com resolves
+# through a front-door alias whose nslookup answer can be a different edge that
+# answers 403 for the upload path, so keep the known-good IP for uploads.
 foreach ($k in @($IpTable.Keys)) {
+  if ($k -eq 'uploads.github.com') { continue }
   $ip = Get-RealIp $k
   if ($ip) { $IpTable[$k] = $ip }
 }

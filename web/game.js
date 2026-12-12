@@ -1539,6 +1539,11 @@ function syncStartUI() {
   $$('#mode-tabs .mode-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
   const cfg = $('#skirmish-config');
   if (cfg) cfg.hidden = mode !== 'skirmish';
+  // 战役章节列表只在战役页签出现，遭遇战必须彻底隐藏
+  const chapterSel = $('#chapter-select');
+  if (chapterSel) chapterSel.hidden = mode !== 'campaign';
+  const codexBtn = $('#btn-codex');
+  if (codexBtn) codexBtn.hidden = false;
   if (mode === 'skirmish') renderSlotTable();
   if (mode === 'campaign') renderChapterGrid();
   $$('#sk-aipersonality button').forEach(b =>
