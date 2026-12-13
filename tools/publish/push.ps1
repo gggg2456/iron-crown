@@ -204,48 +204,21 @@ if ($parentSha) {
 }
 Write-Host "==> commit: $($commit.sha)"
 
-# 7) release asset
+# 7) release asset - handled by upload_asset.py
+# Windows curl/Schannel fails large uploads with error 56, and the system DNS
+# resolves github.com to 127.0.0.1 here. The Python helper pins real IPs,
+# creates the release when missing and verifies the uploaded digest.
 if (-not $SkipRelease) {
-  $rel = Api GET "/repos/$login/$RepoName/releases/tags/$Tag" -AllowStatus
-  if (-not $rel.__status) {
-    Write-Host "==> release $Tag already exists (id $($rel.id))"
-  } else {
-    Write-Host "==> creating release $Tag"
-    $rel = Api POST "/repos/$login/$RepoName/releases" @{ tag_name = $Tag; name = $meta.releaseName; body = $meta.releaseBody; draft = $false; prerelease = $false }
-  }
-
-  $assets = Api GET "/repos/$login/$RepoName/releases/$($rel.id)/assets" -AllowStatus
-  $dup = if (-not $assets.__status) { $assets | Where-Object { $_.name -eq (Split-Path -Leaf $ZipPath) } | Select-Object -First 1 }
-  if ($dup) {
-    Write-Host "==> asset already present: $($dup.browser_download_url)"
-  } else {
-    if (-not (Test-Path -LiteralPath $ZipPath)) { throw "Missing zip: $ZipPath (run: npm run dist)" }
-    $zip  = Get-Item -LiteralPath $ZipPath
-    $hash = (Get-FileHash -LiteralPath $ZipPath -Algorithm SHA256).Hash
-    $body = $meta.releaseBody.Replace('{SIZE_MB}', ([math]::Round($zip.Length / 1MB, 1)).ToString()).Replace('{SHA256}', $hash).Replace('{LOGIN}', $login).Replace('{REPO}', $RepoName)
-    $upd  = Api PATCH "/repos/$login/$RepoName/releases/$($rel.id)" @{ body = $body } -AllowStatus
-    Write-Host ("==> uploading {0} ({1:N1} MB)" -f $zip.Name, ($zip.Length / 1MB))
-    $uploadUrl = "https://uploads.github.com/repos/$login/$RepoName/releases/$($rel.id)/assets?name=$([uri]::EscapeDataString($zip.Name))"
-    $resp = $null
-    for ($u = 1; $u -le 3 -and -not $resp; $u++) {
-      $tmpUp = Join-Path $env:TEMP ("ic-up-" + [guid]::NewGuid().ToString('N') + ".json")
-      $code = Invoke-Curl -Method Post -Url $uploadUrl -BodyFile $zip.FullName -OutFile $tmpUp -ExtraHeaders @('Content-Type: application/zip')
-      $text = if (Test-Path -LiteralPath $tmpUp) { [IO.File]::ReadAllText($tmpUp) } else { '' }
-      Remove-Item -LiteralPath $tmpUp -ErrorAction SilentlyContinue
-      $trim = $text.TrimStart()
-      if ($code -ge 200 -and $code -lt 300 -and $trim -and -not $trim.StartsWith('<')) {
-        try { $resp = $text | ConvertFrom-Json } catch { $resp = $null }
-      }
-      if (-not $resp) {
-        $brief = ($text -replace '<[^>]+>', ' ' -replace '\s+', ' ').Trim()
-        if ($brief.Length -gt 160) { $brief = $brief.Substring(0, 160) }
-        Write-Host ("==> upload attempt {0} failed (HTTP {1}): {2}" -f $u, $code, $brief)
-        Start-Sleep -Seconds (3 * $u)
-      }
-    }
-    if (-not $resp) { throw 'asset upload failed after 3 attempts (GitHub returned a non-JSON/HTML page)' }
-    Write-Host "==> asset uploaded: $($resp.browser_download_url)"
-  }
+  $py = $null
+  $cmd = Get-Command python -ErrorAction SilentlyContinue
+  if ($cmd) { $py = $cmd.Source }
+  if (-not $py) { $cmd = Get-Command python3 -ErrorAction SilentlyContinue; if ($cmd) { $py = $cmd.Source } }
+  if (-not $py) { $py = 'C:\Program Files\Python310\python.exe' }
+  if (-not (Test-Path -LiteralPath $py)) { throw "Python not found; cannot upload the release asset. Install Python or pass -SkipRelease." }
+  $uploader = Join-Path $PSScriptRoot 'upload_asset.py'
+  if (-not (Test-Path -LiteralPath $uploader)) { throw "Missing uploader: $uploader" }
+  & $py $uploader --repo "$login/$RepoName" --tag $Tag --zip $ZipPath
+  if ($LASTEXITCODE -ne 0) { throw "asset upload failed (exit $LASTEXITCODE); see upload_asset.py output above" }
 }
 
 Write-Host "==> repo: https://github.com/$login/$RepoName"
